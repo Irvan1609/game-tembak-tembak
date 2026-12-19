@@ -1,0 +1,60 @@
+# Menerbitkan versi web KITAR (game + /tentang/ + /privasi/ + /ketentuan/) ke GitHub Pages.
+#
+# Aktifkan sekali: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# Jalan otomatis saat push ke main, atau manual dari Actions > Deploy web > Run workflow.
+#
+# Alamat:
+#   tanpa domain sendiri  -> https://<pemilik>.github.io/<nama-repo>/  (BASE_PATH otomatis /<nama-repo>/)
+#   dengan domain sendiri -> isi domain di Settings > Pages > Custom domain, lalu buat
+#                            variable repo BASE_PATH = /  (Settings > Secrets and variables > Actions > Variables)
+
+name: Deploy web
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['replica/**', '**.md', 'android/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npx vitest run
+
+      - name: Build web
+        env:
+          BASE_PATH: ${{ vars.BASE_PATH || format('/{0}/', github.event.repository.name) }}
+        run: npm run build
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

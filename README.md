@@ -48,6 +48,12 @@ Membuat keystore (sekali saja, simpan baik-baik; kehilangan file ini berarti tid
 keytool -genkeypair -v -keystore kitar.jks -alias kitar -keyalg RSA -keysize 2048 -validity 10000
 ```
 
+## Versi web (GitHub Pages)
+
+Workflow `.github/workflows/deploy-web.yml` menerbitkan game, `/tentang/`, `/privasi/` dan `/ketentuan/`
+ke GitHub Pages setiap push ke `main`. Aktifkan sekali di Settings → Pages → Source: GitHub Actions.
+Langkah domain sendiri dan checklist sebelum tayang: `replica/deploy.md`.
+
 ## Bangun APK Android di komputer sendiri
 
 Butuh Node 24 (untuk Capacitor CLI 9), JDK 21, dan Android SDK (platform 37).

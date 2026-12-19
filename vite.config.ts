@@ -3,6 +3,8 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 import { resolve } from 'node:path';
 
 export default defineConfig({
+  // BASE_PATH: subfolder hosting, mis. /<nama-repo>/ di GitHub Pages tanpa domain sendiri
+  base: process.env.BASE_PATH || '/',
   plugins: [basicSsl()],
   server: { host: true },
   build: {
@@ -14,6 +16,7 @@ export default defineConfig({
         design: resolve(import.meta.dirname, 'design.html'),
         tentang: resolve(import.meta.dirname, 'tentang/index.html'),
         privasi: resolve(import.meta.dirname, 'privasi/index.html'),
+        ketentuan: resolve(import.meta.dirname, 'ketentuan/index.html'),
       },
     },
   },
