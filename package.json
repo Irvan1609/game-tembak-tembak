@@ -8,7 +8,7 @@
     "dev": "npm run tokens && vite --host",
     "build": "npm run tokens && tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "contrast": "python3 ~/.claude/skills/replica-design/contrast.py replica/design/tokens.json"
+    "contrast": "python3 .claude/skills/replica-design/contrast.py replica/design/tokens.json"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
