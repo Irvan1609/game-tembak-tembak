@@ -42,6 +42,6 @@ export const WEAPON_ORDER: WeaponClass[] = ['pistol', 'smg', 'rocket'];
 export const PLAYER = {
   maxHp: 100,
   maxShield: 50,
-  shieldRegenDelayMs: 3000,
-  shieldRegenPerSec: 12,
+  shieldRegenDelayMs: 4500,
+  shieldRegenPerSec: 10,
 };

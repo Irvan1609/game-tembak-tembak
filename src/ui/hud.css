@@ -220,6 +220,28 @@
 .edge-arrow .n { fill: currentColor; filter: drop-shadow(var(--glow-sm) currentColor); }
 .edge-arrow[data-attacking] { animation: pulse 400ms ease-in-out infinite; }
 
+/* ---------- boss bar & banner ---------- */
+.hud-mid {
+  position: absolute; left: 50%; top: calc(max(var(--space-3), env(safe-area-inset-top)) + 132px); translate: -50% 0;
+  width: min(320px, calc(100% - 2 * var(--space-4))); display: grid; gap: var(--space-3); justify-items: center;
+}
+.bossbar { width: 100%; padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); color: var(--c-danger); }
+.bossbar[hidden] { display: none; }
+.bossbar__name { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--c-text); }
+.banner { text-align: center; opacity: 0; translate: 0 -8px; transition: opacity var(--motion-base), translate var(--motion-base) var(--motion-ease); }
+.banner[data-show] { opacity: 1; translate: 0 0; }
+.banner__title {
+  font-size: var(--fs-display); line-height: var(--lh-display); font-weight: var(--fw-display); letter-spacing: .04em; text-transform: uppercase;
+  color: var(--c-accent); text-shadow: 0 0 2px var(--c-outline), 0 2px 0 var(--c-outline), var(--glow-md) rgb(var(--c-accent-rgb) / .6);
+}
+.banner__sub {
+  display: inline-block; margin-top: var(--space-1); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
+  background: rgb(var(--c-scrim-rgb) / var(--a-scrim)); font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-sm); color: var(--c-text);
+}
+.banner__sub:empty { display: none; }
+.banner[data-kind='boss'] .banner__title { color: var(--c-danger); text-shadow: 0 0 2px var(--c-outline), 0 2px 0 var(--c-outline), var(--glow-md) rgb(var(--c-danger-rgb) / .6); }
+.banner[data-kind='clear'] .banner__title { color: var(--c-hp); text-shadow: 0 0 2px var(--c-outline), 0 2px 0 var(--c-outline), var(--glow-md) rgb(var(--c-hp-rgb) / .5); }
+
 /* ---------- efek layar ---------- */
 .vignette {
   position: fixed; inset: 0; pointer-events: none; opacity: 0;

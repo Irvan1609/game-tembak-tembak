@@ -7,6 +7,7 @@ export default defineConfig({
   server: { host: true },
   build: {
     target: 'es2022',
+    chunkSizeWarningLimit: 900,
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),

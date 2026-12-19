@@ -4,11 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <meta name="theme-color" content="#05070f" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="Game tembak AR: ruanganmu jadi arena, bidik dengan memutar HP." />
   <title>Tembak Tembak</title>
 </head>
 <body>
-  <p style="font-family:system-ui;color:#eef6ff;background:#05070f;padding:24px">
-    Game belum dibangun (milestone M0). Lihat <a style="color:#19e6ff" href="./design.html">sistem desain HUD</a>.
-  </p>
+  <video id="cam" playsinline muted autoplay aria-hidden="true"></video>
+  <canvas id="gl" aria-label="Arena 3D. Seret untuk melihat sekeliling bila sensor gerak tidak aktif."></canvas>
+  <div id="hud-host"></div>
+  <main id="ui"></main>
+  <noscript>Game ini butuh JavaScript.</noscript>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

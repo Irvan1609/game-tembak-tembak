@@ -1,47 +1,47 @@
 feature,area,priority,original,clone,notes
-Kamera belakang real-time sebagai latar arena,ar,must,yes,no,getUserMedia facingMode environment; butuh HTTPS
-Dunia 3D diputar oleh orientasi HP (yaw 360 + pitch),ar,must,yes,no,original: camera and motion sensors; klon: deviceorientation -> quaternion
-FOV kamera 3D disesuaikan dengan video kamera,ar,must,yes,no,agar drone terasa menempel di ruangan
-Kalibrasi arah depan dan tombol kalibrasi ulang,ar,must,partial,no,original menyebut setup hit detection; detail tidak dipublikasikan
-Izin kamera dan gerak dengan penjelasan,onboarding,must,yes,no,iOS wajib requestPermission dari tap
-State izin ditolak / sensor tidak ada / bukan HTTPS,onboarding,must,yes,no,state wajib; tawarkan instruksi pemulihan
-Crosshair di tengah layar,hud,must,yes,no,
-Tombol FIRE,hud,must,yes,no,
-Tombol AIM (zoom + sebar mengecil),hud,should,yes,no,original punya AIM; zoom = tebakan
-Hit marker saat mengenai drone,hud,must,partial,no,tidak disebut; standar genre
-Bar darah pemain dan kilat damage,hud,must,partial,no,darah tersirat dari power-up penambah darah
-Perisai yang menyerap damage dan pulih otomatis,hud,should,no,no,tambahan klon (permintaan desain HUD); tidak disebut di sumber original
-Nomor gelombang dan musuh tersisa,hud,must,yes,no,caption wave 6
-Panah penunjuk musuh di luar layar,hud,must,partial,no,tidak disebut; wajib untuk arena 360
-Skor selama run,hud,should,partial,no,skor tidak dijelaskan di sumber
-Penghitung amunisi dan reload,weapons,should,partial,no,amunisi tidak disebut; desain sendiri
-Senjata Pistol (semi-otomatis),weapons,must,yes,no,stat dirancang sendiri; nama baru
-Senjata SMG (otomatis tahan tombol),weapons,must,yes,no,stat dirancang sendiri; nama baru
-Senjata Peluncur Roket (proyektil + ledakan area),weapons,must,yes,no,kelas Heavy di original; stat dirancang sendiri
-Ganti senjata saat bermain,weapons,must,partial,no,original memilih senjata sebelum match; klon ganti di HUD
-Pilih senjata awal sebelum run,weapons,could,yes,no,
-Mode Solo melawan gelombang drone,solo,must,yes,no,
-Beberapa jenis drone dengan perilaku berbeda,solo,must,yes,no,original 5 jenis; klon minimal 3 dengan desain dan nama baru
-Drone menyerang pemain (mengurangi darah),solo,must,partial,no,tersirat; detail tidak dipublikasikan
-Titik lemah drone (damage berlipat),solo,should,yes,no,original lewat power-up mata
-Gelombang makin sulit,solo,must,yes,no,tabel gelombang dirancang sendiri
-Boss setiap beberapa gelombang dengan bar darah,solo,must,yes,no,original boss muncul antara gelombang 5-50
-Beberapa boss dengan pola serangan berbeda,solo,should,yes,no,original 11 boss; klon mulai 2-3 desain baru
-Power-up setelah boss kalah (level I-III),solo,should,yes,no,efek dan nama dibuat baru
-Gelombang tanpa akhir setelah semua boss,solo,could,yes,no,
+Kamera belakang real-time sebagai latar arena,ar,must,yes,yes,getUserMedia environment 1280x720; dites dengan kamera palsu Chromium; belum di HP nyata
+Dunia 3D diputar oleh orientasi HP (yaw 360 + pitch),ar,must,yes,yes,"deviceorientation -> quaternion, 10 tes unit; dites dengan event sintetis; belum di HP nyata"
+FOV kamera 3D disesuaikan dengan video kamera,ar,must,yes,partial,rumus object-fit cover + slider 45-90 derajat di pengaturan; nilai default 65 belum diverifikasi di HP
+Kalibrasi arah depan dan tombol kalibrasi ulang,ar,must,partial,yes,S03 + tombol di layar jeda
+Izin kamera dan gerak dengan penjelasan,onboarding,must,yes,yes,S02; iOS requestPermission dipanggil dari tap
+State izin ditolak / sensor tidak ada / bukan HTTPS,onboarding,must,yes,yes,"coba lagi, main tanpa kamera, fallback seret; peringatan http dan browser in-app di S01"
+Crosshair di tengah layar,hud,must,yes,yes,
+Tombol FIRE,hud,must,yes,yes,"tahan untuk SMG, ketuk untuk pistol/roket"
+Tombol AIM (zoom + sebar mengecil),hud,should,yes,yes,zoom kamera 3D dan video bersama
+Hit marker saat mengenai drone,hud,must,partial,yes,tidak disebut; standar genre
+Bar darah pemain dan kilat damage,hud,must,partial,yes,darah tersirat dari power-up penambah darah
+Perisai yang menyerap damage dan pulih otomatis,hud,should,no,yes,"pulih 10/dtk setelah 4,5 dtk"
+Nomor gelombang dan musuh tersisa,hud,must,yes,yes,caption wave 6
+Panah penunjuk musuh di luar layar,hud,must,partial,yes,termasuk peluru musuh yang datang
+Skor selama run,hud,should,partial,yes,skor tidak dijelaskan di sumber
+Penghitung amunisi dan reload,weapons,should,partial,yes,"reload otomatis saat kosong, R di keyboard"
+Senjata Pistol (semi-otomatis),weapons,must,yes,yes,stat dirancang sendiri; nama baru
+Senjata SMG (otomatis tahan tombol),weapons,must,yes,yes,stat dirancang sendiri; nama baru
+Senjata Peluncur Roket (proyektil + ledakan area),weapons,must,yes,yes,"roket 3D, splash 2,5 m, melukai diri bila terlalu dekat"
+Ganti senjata saat bermain,weapons,must,partial,yes,"HUD, tombol 1/2/3, Q"
+Pilih senjata awal sebelum run,weapons,could,yes,no,S04 belum dibuat; run selalu mulai dengan pistol
+Mode Solo melawan gelombang drone,solo,must,yes,yes,dites otomatis sampai gelombang 6
+Beberapa jenis drone dengan perilaku berbeda,solo,must,yes,yes,"3 jenis: ringan (menukik), penembak (mengitari + menembak), lapis baja (lambat, badan 50%)"
+Drone menyerang pemain (mengurangi darah),solo,must,partial,yes,tabrakan + peluru yang bisa ditembak jatuh
+Titik lemah drone (damage berlipat),solo,should,yes,yes,"mata 2-2,5x, skor 1,5x"
+Gelombang makin sulit,solo,must,yes,yes,"jumlah, campuran jenis, jarak spawn 360 derajat bertahap; balance belum diuji manusia"
+Boss setiap beberapa gelombang dengan bar darah,solo,must,yes,yes,"tiap 5 gelombang, HP naik per kemunculan"
+Beberapa boss dengan pola serangan berbeda,solo,should,yes,partial,1 desain boss: tembakan beruntun + memanggil drone + mode marah <50%
+Power-up setelah boss kalah (level I-III),solo,should,yes,partial,S07 belum ada; boss memberi +40 darah dan perisai penuh
+Gelombang tanpa akhir setelah semua boss,solo,could,yes,yes,gelombang tak terbatas; boss terus kembali tiap 5
 Helper drone dari power-up,solo,could,yes,no,
-Game over dan ringkasan run,solo,must,partial,no,layar game over tidak dijelaskan di sumber
-Main lagi 1 klik,solo,must,partial,no,
-Jeda otomatis saat tab disembunyikan,solo,must,partial,no,standar web
-Efek suara tembakan per senjata,audio,must,partial,no,suara tidak disebut di sumber; dibuat sendiri dengan Web Audio
-Efek suara ledakan / kena / drone / boss,audio,should,partial,no,dibuat sendiri
-Suara terarah (posisi drone di 360),audio,could,partial,no,Web Audio PannerNode
-Getaran saat menembak / kena,audio,could,partial,no,navigator.vibrate; tidak ada di iOS
-Pengaturan volume sensitivitas getar,settings,should,partial,no,
-Skor terbaik lokal,progression,should,yes,no,original punya leaderboard online; klon localStorage
-Fallback desktop (drag mouse untuk membidik),platform,should,no,no,tambahan klon
-Mode tanpa kamera (latar gelap) bila izin ditolak,platform,should,no,no,tambahan klon
-Tutorial singkat pegang HP dan putar,onboarding,should,partial,no,
+Game over dan ringkasan run,solo,must,partial,yes,S09
+Main lagi 1 klik,solo,must,partial,yes,kembali ke kalibrasi (1 klik + Mulai)
+Jeda otomatis saat tab disembunyikan,solo,must,partial,yes,visibilitychange + tombol back Android
+Efek suara tembakan per senjata,audio,must,partial,yes,sintesis Web Audio; belum didengar di HP
+Efek suara ledakan / kena / drone / boss,audio,should,partial,partial,"ledakan, kena, hancur, perisai; belum ada dengung drone"
+Suara terarah (posisi drone di 360),audio,could,partial,partial,"stereo pan kiri-kanan, belum 3D"
+Getaran saat menembak / kena,audio,could,partial,yes,@capacitor/haptics; tidak ada di iOS Safari
+Pengaturan volume sensitivitas getar,settings,should,partial,yes,"S10: volume, getar, kidal, kamera, FOV, kepekaan seret"
+Skor terbaik lokal,progression,should,yes,yes,"S11, 10 teratas, localStorage"
+Fallback desktop (drag mouse untuk membidik),platform,should,no,yes,seret + tombol panah
+Mode tanpa kamera (latar gelap) bila izin ditolak,platform,should,no,yes,tambahan klon
+Tutorial singkat pegang HP dan putar,onboarding,should,partial,partial,instruksi di S03 dan banner gelombang 1; belum ada tutorial interaktif
 Bisa dipasang sebagai PWA,platform,could,no,no,tambahan klon
 Multiplayer Free For All dan Teams,multiplayer,could,yes,skip,di luar slice; butuh server realtime
 Room dengan kode dan deteksi skuad terdekat,multiplayer,could,yes,skip,di luar slice

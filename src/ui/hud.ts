@@ -337,6 +337,52 @@ export class DamageVignette {
   }
 }
 
+// ---------------------------------------------------------------- Boss bar & banner
+export class BossBar {
+  readonly el = h('div', 'bossbar scrim', '<div class="bossbar__name"></div><div class="bar" role="meter" aria-valuemin="0"><div class="bar__ghost"></div><div class="bar__fill"></div></div>');
+
+  constructor() {
+    this.el.hidden = true;
+  }
+
+  show(name: string) {
+    this.el.querySelector('.bossbar__name')!.textContent = name;
+    this.el.querySelector('.bar')!.setAttribute('aria-label', `Darah ${name}`);
+    this.el.hidden = false;
+  }
+
+  set(hp: number, max: number) {
+    const r = Math.max(0, Math.min(1, hp / max));
+    setVar(this.el.querySelector<HTMLElement>('.bar__fill')!, '--v', r);
+    setVar(this.el.querySelector<HTMLElement>('.bar__ghost')!, '--v', r);
+    this.el.querySelector('.bar')!.setAttribute('aria-valuenow', String(Math.ceil(r * 100)));
+    this.el.querySelector('.bar')!.setAttribute('aria-valuemax', '100');
+  }
+
+  hide() {
+    this.el.hidden = true;
+  }
+}
+
+export class Banner {
+  readonly el = h('div', 'banner', '<div class="banner__title"></div><div class="banner__sub"></div>');
+  private timer = 0;
+
+  constructor() {
+    this.el.setAttribute('role', 'status');
+    this.el.setAttribute('aria-live', 'polite');
+  }
+
+  show(title: string, sub = '', kind: 'info' | 'boss' | 'clear' = 'info', ms = 2200) {
+    this.el.querySelector('.banner__title')!.textContent = title;
+    this.el.querySelector('.banner__sub')!.textContent = sub;
+    this.el.dataset.kind = kind;
+    retrigger(this.el, 'data-show');
+    clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => this.el.removeAttribute('data-show'), ms);
+  }
+}
+
 // ---------------------------------------------------------------- Komposisi lengkap
 export interface HudCallbacks {
   onFire: (down: boolean) => void;
@@ -357,6 +403,8 @@ export class Hud {
   readonly aim: AimButton;
   readonly ammo = new AmmoCounter();
   readonly vignette = new DamageVignette();
+  readonly boss = new BossBar();
+  readonly banner = new Banner();
   readonly pause: HTMLButtonElement;
 
   constructor(cb: HudCallbacks) {
@@ -378,7 +426,9 @@ export class Hud {
     const bottom = h('div', 'hud-bottom');
     bottom.append(this.weapons.el, trigger);
 
-    this.el.append(this.vignette.shield, this.vignette.hp, this.arrows.el, this.crosshair.el, top, bottom);
+    const mid = h('div', 'hud-mid');
+    mid.append(this.boss.el, this.banner.el);
+    this.el.append(this.vignette.shield, this.vignette.hp, this.arrows.el, this.crosshair.el, top, mid, bottom);
   }
 
   setHand(hand: 'left' | 'right') {

@@ -185,7 +185,7 @@ export interface Enemy {               // posisi di sekitar pemain (pemain di ti
 ```
 
 Batasan keras (setara "constraint" database):
-- Damage mengurangi `shield` dulu, sisanya `hp`. `shield` pulih 12/dtk setelah 3 dtk tanpa terkena (`src/data/balance.ts`).
+- Damage mengurangi `shield` dulu, sisanya `hp`. `shield` pulih 10/dtk setelah 4,5 dtk tanpa terkena (`src/data/balance.ts`).
 - `hp` pemain tidak pernah > `maxHp`; run berakhir tepat sekali saat `hp <= 0` (guard di `state.ts`).
 - Musuh hanya spawn di `pitch` −15°…+45° dan `dist` 4–14 m, supaya tidak muncul di lantai/di dalam tubuh pemain.
 - Maksimal musuh hidup bersamaan dibatasi (mis. 12) untuk performa.

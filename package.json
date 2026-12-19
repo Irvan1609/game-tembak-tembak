@@ -11,12 +11,20 @@
     "contrast": "python3 .claude/skills/replica-design/contrast.py replica/design/tokens.json"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@types/node": "^22.20.8",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource/rajdhani": "^5.3.1"
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@fontsource/rajdhani": "^5.3.1",
+    "three": "^0.187.0"
   }
 }
