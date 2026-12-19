@@ -1,10 +1,13 @@
 # Checklist deploy: KITAR
 
-Tanggal: 2026-12-19  Commit dasar: 5648445 (+ commit deploy ini)  **Lampu hijau dari pengguna: belum**
+Tanggal: 2026-12-19  Commit dasar: 5648445 (+ commit deploy ini)  **Lampu hijau dari pengguna: ya (2026-12-19), versi browser di GitHub Pages**
 
-Status: **belum boleh tayang publik.** Dua cek preflight masih gagal: uji FOV di HP dan email kontak (lihat di bawah). Semua konfigurasi
-sudah disiapkan sehingga setelah cek itu lolos dan pengguna memberi lampu hijau, deploy tinggal satu
-merge ke `main`.
+Status: **LIVE (pratinjau browser) sejak 2026-12-19** di https://irvan1609.github.io/game-tembak-tembak/
+(commit 291ed83, run Deploy web 50492590345; job deploy gagal sekali karena Pages belum aktif, lalu dijalankan ulang dan lolos).
+Diverifikasi di situs live: `/`, `/tentang/`, `/privasi/`, `/ketentuan/`, favicon dan og.png membalas 200;
+alur buka → Main → Izinkan → Lanjut → Mulai sampai status `playing` tanpa error konsol.
+Pengguna memilih terbit dengan email kontak masih placeholder. Masih terbuka: uji FOV di HP sungguhan dan
+email kontak di halaman privasi/ketentuan. Rilis Play Store tetap menunggu keduanya.
 
 ## Preflight (semua harus lolos)
 
@@ -100,7 +103,7 @@ Tanpa melanggar janji "tanpa pelacak":
 - [ ] Error web: tidak ada SDK error-tracking (sesuai kebijakan privasi). Andalkan laporan pemain dan uji HP.
 - [ ] Error Android: Android vitals di Play Console (crash dan ANR), tanpa SDK tambahan.
 - [ ] Analitik: tidak ada. Kalau dipasang hitungan kunjungan tanpa cookie di landing, perbarui `/privasi/` dulu.
-- [ ] Alur inti di situs live: buka → izinkan → kalibrasi → main → kalah → skor, di desktop **dan di HP**.
+- [~] Alur inti di situs live: desktop/headless lolos sampai `playing` (2026-12-19); **di HP belum**.
 - Pantau: tab Actions (build APK & deploy merah), status Pages, komentar penguji tertutup Play.
 
 ## Seluler: Google Play
