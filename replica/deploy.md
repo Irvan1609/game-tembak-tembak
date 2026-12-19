@@ -9,6 +9,11 @@ alur buka → Main → Izinkan → Lanjut → Mulai sampai status `playing` tanp
 Pengguna memilih terbit dengan email kontak masih placeholder. Masih terbuka: uji FOV di HP sungguhan dan
 email kontak di halaman privasi/ketentuan. Rilis Play Store tetap menunggu keduanya.
 
+Update 2026-12-19 (commit c266cbb): mode **bareng teman** live. Deploy web, E2E dan Build APK hijau.
+Dicek di situs live: model dan wasm MediaPipe membalas 200. Room PeerJS sungguhan dibuat dan digabungi dari
+dua tab, kedua pemain siap dengan pendeteksi sungguhan, tembakan host menumbangkan klien, tanpa error.
+Belum: uji 2+ HP sungguhan di satu ruangan (replica/test-plan.md, daftar manual 7–10).
+
 ## Preflight (semua harus lolos)
 
 - [x] suite e2e hijau: 35/35 (`npm run e2e`, mobile 390 px + desktop 1440 px), stabil 3× berturut-turut
