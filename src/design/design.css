@@ -1,0 +1,47 @@
+/* Halaman uji sistem desain. Latar "kamera palsu" adalah fixture uji, bukan bagian dari game. */
+.cam-dark { background: radial-gradient(ellipse at 30% 40%, #3a3328 0%, #16130f 55%, #070605 100%); }
+.cam-light { background: linear-gradient(160deg, #fbfaf6 0%, #e9e6de 45%, #cfcac0 100%); }
+.cam-busy {
+  background:
+    radial-gradient(circle at 70% 30%, #ffe9a8 0 10%, transparent 11%),
+    repeating-linear-gradient(115deg, #2f6d8f 0 22px, #e8e2d4 22px 40px, #a2382c 40px 52px, #f4f1ea 52px 80px);
+}
+
+.design { min-height: 100%; }
+.design header {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center;
+  padding: var(--space-3) var(--space-4); background: var(--c-surface); border-bottom: 1px solid var(--c-border);
+}
+.design h1 { font-family: var(--font-display); font-size: var(--fs-lg); line-height: var(--lh-lg); margin: 0 var(--space-3) 0 0; }
+.design h2 { font-family: var(--font-display); font-size: var(--fs-lg); margin: var(--space-6) var(--space-4) var(--space-3); }
+.chip {
+  appearance: none; border: 1px solid var(--c-border-input); background: transparent; color: var(--c-text);
+  border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3); min-height: 36px; cursor: pointer;
+}
+.chip[aria-pressed='true'] { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
+.chip:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); padding: 0 var(--space-4); }
+.card { border: 1px solid var(--c-border); border-radius: var(--radius-lg); overflow: hidden; background: var(--c-surface); }
+.card__stage { position: relative; min-height: 120px; display: grid; place-items: center; padding: var(--space-4); }
+.card__label { padding: var(--space-2) var(--space-3); font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--c-text-muted); border-top: 1px solid var(--c-border); }
+.card__stage .crosshair { position: relative; left: auto; top: auto; translate: none; width: 72px; height: 72px; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); padding: 0 var(--space-4); }
+.swatch { border: 1px solid var(--c-border); border-radius: var(--radius-md); overflow: hidden; font-size: var(--fs-xs); }
+.swatch i { display: block; height: 44px; }
+.swatch span { display: block; padding: var(--space-1) var(--space-2); color: var(--c-text-muted); }
+
+.sfx-row { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-4) var(--space-6); }
+
+/* demo layar penuh */
+.demo { position: fixed; inset: 0; overflow: hidden; }
+.demo__tools {
+  position: absolute; left: 50%; top: 200px; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2);
+  width: min(340px, 90vw); z-index: 3;
+}
+.demo__tools .chip { background: rgb(var(--c-scrim-rgb) / var(--a-scrim)); }
+.demo__hint {
+  position: absolute; left: 50%; top: 50%; translate: -50% 56px; text-align: center; font-size: var(--fs-xs);
+  color: var(--c-text-muted); padding: var(--space-1) var(--space-3); white-space: nowrap;
+}

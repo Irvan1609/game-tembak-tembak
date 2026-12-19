@@ -1,0 +1,22 @@
+{
+  "name": "game-tembak-tembak",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "tokens": "node scripts/build-tokens.mjs",
+    "dev": "npm run tokens && vite --host",
+    "build": "npm run tokens && tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "contrast": "python3 ~/.claude/skills/replica-design/contrast.py replica/design/tokens.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@fontsource/rajdhani": "^5.3.1"
+  }
+}

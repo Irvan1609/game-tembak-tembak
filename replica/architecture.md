@@ -172,6 +172,7 @@ export interface PowerUpDef { id: string; maxLevel: 3; effect: (lvl: 1|2|3) => M
 export interface Run {
   startedAt: number; wave: number; score: number; kills: number;
   shots: number; hits: number; hp: number; maxHp: number;
+  shield: number; maxShield: number; lastHurtAt: number;   // perisai menyerap damage dulu, pulih setelah 3 dtk
   weapon: WeaponClass; ammo: Record<WeaponClass, number>;
   powerUps: { id: string; level: number }[];
   bossesDefeated: string[];
@@ -184,6 +185,7 @@ export interface Enemy {               // posisi di sekitar pemain (pemain di ti
 ```
 
 Batasan keras (setara "constraint" database):
+- Damage mengurangi `shield` dulu, sisanya `hp`. `shield` pulih 12/dtk setelah 3 dtk tanpa terkena (`src/data/balance.ts`).
 - `hp` pemain tidak pernah > `maxHp`; run berakhir tepat sekali saat `hp <= 0` (guard di `state.ts`).
 - Musuh hanya spawn di `pitch` −15°…+45° dan `dist` 4–14 m, supaya tidak muncul di lantai/di dalam tubuh pemain.
 - Maksimal musuh hidup bersamaan dibatasi (mis. 12) untuk performa.

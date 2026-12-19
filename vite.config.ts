@@ -1,0 +1,17 @@
+import { defineConfig } from 'vite';
+import basicSsl from '@vitejs/plugin-basic-ssl';
+import { resolve } from 'node:path';
+
+export default defineConfig({
+  plugins: [basicSsl()],
+  server: { host: true },
+  build: {
+    target: 'es2022',
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        design: resolve(import.meta.dirname, 'design.html'),
+      },
+    },
+  },
+});

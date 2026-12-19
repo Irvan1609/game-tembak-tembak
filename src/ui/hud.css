@@ -1,0 +1,246 @@
+/* HUD AR neon. Semua nilai dari tokens.css: tidak ada hex mentah di sini. */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-display);
+  color: var(--c-text);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  padding:
+    max(var(--space-3), env(safe-area-inset-top))
+    max(var(--space-3), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom))
+    max(var(--space-3), env(safe-area-inset-left));
+}
+.hud button { pointer-events: auto; }
+
+/* ---------- panel scrim: semua teks HUD duduk di atasnya ---------- */
+.scrim {
+  background: rgb(var(--c-scrim-rgb) / var(--a-scrim));
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* ---------- tata letak ---------- */
+.hud-top {
+  position: absolute;
+  top: max(var(--space-3), env(safe-area-inset-top));
+  left: max(var(--space-3), env(safe-area-inset-left));
+  right: max(var(--space-3), env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+.hud-top > :last-child { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-end; }
+
+.hud-bottom {
+  position: absolute;
+  left: max(var(--space-3), env(safe-area-inset-left));
+  right: max(var(--space-3), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.hud[data-hand='left'] .hud-bottom { flex-direction: row-reverse; }
+.hud-trigger { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: var(--space-3); align-items: end; justify-items: center; }
+.hud-trigger .ammo { grid-column: 1 / -1; justify-self: end; }
+.hud-trigger .aim { margin-bottom: var(--space-2); }
+.hud[data-hand='left'] .hud-trigger { grid-template-columns: auto auto; direction: rtl; }
+.hud[data-hand='left'] .hud-trigger > * { direction: ltr; }
+
+/* ---------- bar HP & perisai ---------- */
+.vitals { padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-2); width: 100%; max-width: var(--size-bar-width); }
+.vital { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: var(--space-2); }
+.vital svg { width: 16px; height: 16px; }
+.vital--hp { color: var(--c-hp); }
+.vital--shield { color: var(--c-shield); }
+.vital__num {
+  font-size: var(--fs-sm); line-height: var(--lh-sm); font-weight: var(--fw-sm);
+  color: var(--c-text); font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right;
+}
+.bar {
+  position: relative; height: var(--size-bar-height); border-radius: var(--radius-pill); overflow: hidden;
+  background: rgb(var(--c-track-rgb) / var(--a-track));
+  outline: 1px solid var(--c-outline);
+}
+.vital--shield .bar { height: calc(var(--size-bar-height) - 3px); }
+.bar__ghost, .bar__fill {
+  position: absolute; inset: 0; transform-origin: left center; border-radius: inherit;
+  transform: scaleX(var(--v, 1));
+}
+.bar__ghost { background: var(--c-text); opacity: .75; transition: transform var(--motion-slow) var(--motion-ease-out) 250ms; }
+.bar__fill { background: currentColor; box-shadow: var(--glow-md) currentColor; transition: transform var(--motion-fast) var(--motion-ease); }
+/* garis segmen tiap 25% pada perisai */
+.vital--shield .bar::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--c-outline) calc(25% - 1px) 25%);
+}
+.vital--hp[data-state='low'] { color: var(--c-warning); }
+.vital--hp[data-state='critical'] { color: var(--c-danger); }
+.vital--hp[data-state='critical'] .bar__fill { animation: pulse 600ms ease-in-out infinite; }
+.vital--shield[data-state='broken'] .bar { outline: 1px dashed var(--c-shield); }
+.vital--shield[data-state='broken'] .vital__num { color: var(--c-text-muted); }
+.vital--shield[data-state='recharging'] .bar__fill {
+  background: linear-gradient(90deg, var(--c-shield) 0 40%, var(--c-text) 50%, var(--c-shield) 60% 100%);
+  background-size: 300% 100%;
+  animation: shimmer 1100ms linear infinite;
+}
+
+/* ---------- gelombang & skor ---------- */
+.wave { padding: var(--space-1) var(--space-3); text-align: center; }
+.wave__label { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-xs); color: var(--c-text-muted); letter-spacing: .12em; text-transform: uppercase; }
+.wave__num { font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-xl); color: var(--c-accent); font-variant-numeric: tabular-nums; }
+.wave__left { font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--c-text-muted); }
+.wave[data-boss] .wave__num { color: var(--c-danger); }
+.score { padding: var(--space-1) var(--space-3); text-align: right; }
+.score__num { font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-lg); font-variant-numeric: tabular-nums; }
+
+/* ---------- tombol dasar HUD ---------- */
+.hbtn {
+  appearance: none; border: 0; margin: 0; padding: 0; font: inherit; color: inherit; cursor: pointer;
+  display: inline-grid; place-items: center; position: relative;
+  min-width: var(--size-touch-min); min-height: var(--size-touch-min);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease), background-color var(--motion-fast);
+}
+.hbtn:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+.hbtn:disabled, .hbtn[aria-disabled='true'] { opacity: var(--a-disabled); cursor: not-allowed; }
+.hbtn--icon { width: var(--size-pause-btn); height: var(--size-pause-btn); border-radius: var(--radius-md); }
+.hbtn--icon svg { width: 22px; height: 22px; }
+
+/* ---------- pemilih senjata ---------- */
+.weapons { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2); }
+.weapon {
+  width: var(--size-weapon-btn); height: calc(var(--size-weapon-btn) + 10px);
+  border-radius: var(--radius-md); border: 1.5px solid var(--c-border);
+  background: rgb(var(--c-surface-raised-rgb) / .6); color: var(--c-text-muted);
+  grid-template-rows: 1fr auto; padding: var(--space-1) 0;
+}
+.weapon svg { width: 30px; height: 30px; }
+.weapon__key { position: absolute; top: 2px; left: 5px; font-size: 10px; line-height: 12px; font-weight: 700; color: var(--c-text-muted); }
+.weapon__ammo { width: 70%; height: 3px; border-radius: var(--radius-pill); background: var(--c-track); overflow: hidden; }
+.weapon__ammo i { display: block; height: 100%; background: currentColor; transform-origin: left; transform: scaleX(var(--v, 1)); }
+.weapon[aria-pressed='true'] {
+  color: var(--c-accent); border-color: var(--c-accent);
+  box-shadow: var(--glow-md) rgb(var(--c-accent-rgb) / .55), inset 0 0 12px rgb(var(--c-accent-rgb) / .2);
+}
+.weapon[data-state='reloading'] .weapon__ammo i { background: var(--c-warning); }
+.weapon[data-state='empty'] { color: var(--c-danger); }
+.weapon:active { transform: scale(.94); }
+
+/* ---------- tombol AIM ---------- */
+.aim {
+  width: var(--size-aim-btn); height: var(--size-aim-btn); border-radius: 50%;
+  border: 2px solid var(--c-accent); color: var(--c-accent);
+  background: rgb(var(--c-scrim-rgb) / .6);
+}
+.aim svg { width: 28px; height: 28px; }
+.aim[aria-pressed='true'] { background: var(--c-accent); color: var(--c-on-accent); box-shadow: var(--glow-lg) rgb(var(--c-accent-rgb) / .6); }
+
+/* ---------- tombol TEMBAK ---------- */
+.fire {
+  width: var(--size-fire-btn); height: var(--size-fire-btn); border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, var(--c-fire-hi), var(--c-fire) 70%);
+  color: var(--c-on-fire);
+  border: 3px solid var(--c-outline);
+  box-shadow: 0 0 0 2px rgb(var(--c-fire-rgb) / .9), var(--glow-md) rgb(var(--c-fire-rgb) / .7);
+}
+.fire svg { width: 44px; height: 44px; }
+.fire::before { /* cincin progres reload */
+  content: ''; position: absolute; inset: -10px; border-radius: 50%;
+  background: conic-gradient(var(--c-warning) calc(var(--p, 0) * 1turn), rgb(var(--c-outline-rgb) / .7) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
+  opacity: 0; transition: opacity var(--motion-fast);
+}
+.fire[data-pressed] { transform: scale(.93); box-shadow: 0 0 0 2px var(--c-fire), var(--glow-lg) rgb(var(--c-fire-rgb) / .9); }
+.fire[data-state='auto'][data-pressed]::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--c-fire);
+  animation: ring 180ms linear infinite;
+}
+.fire[data-state='reloading'] { filter: saturate(.35) brightness(.8); }
+.fire[data-state='reloading']::before { opacity: 1; }
+.fire[data-state='empty'] { background: rgb(var(--c-scrim-rgb) / .7); color: var(--c-fire); }
+
+/* ---------- penghitung amunisi ---------- */
+.ammo { padding: var(--space-1) var(--space-3); display: flex; align-items: baseline; gap: var(--space-1); font-variant-numeric: tabular-nums; }
+.ammo__mag { font-size: var(--fs-hud-num); line-height: var(--lh-hud-num); font-weight: var(--fw-hud-num); color: var(--c-text); }
+.ammo__max { font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--c-text-muted); }
+.ammo__status { font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: var(--fw-xs); letter-spacing: .1em; color: var(--c-warning); margin-left: var(--space-1); }
+.ammo[data-state='low'] .ammo__mag { color: var(--c-warning); }
+.ammo[data-state='empty'] .ammo__mag, .ammo[data-state='empty'] .ammo__status { color: var(--c-danger); }
+
+/* ---------- crosshair ---------- */
+.crosshair {
+  position: absolute; left: 50%; top: 50%; width: var(--size-crosshair); height: var(--size-crosshair);
+  translate: -50% -50%; color: var(--c-accent);
+  --gap: 6px; --kick: 0px;
+  transition: color var(--motion-fast);
+}
+.crosshair svg { width: 100%; height: 100%; overflow: visible; }
+/* aturan dua garis: garis luar gelap di bawah, garis neon di atas */
+.crosshair .o { stroke: var(--c-outline); stroke-width: 4; fill: none; stroke-linecap: round; }
+.crosshair .n { stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; filter: drop-shadow(var(--glow-sm) currentColor); }
+.crosshair .dot-o { fill: var(--c-outline); }
+.crosshair .dot-n { fill: currentColor; }
+.crosshair .tick { transition: transform var(--motion-fast) var(--motion-ease); }
+.crosshair .tick.t { transform: translateY(calc(-1 * (var(--gap) + var(--kick)))); }
+.crosshair .tick.b { transform: translateY(calc(var(--gap) + var(--kick))); }
+.crosshair .tick.l { transform: translateX(calc(-1 * (var(--gap) + var(--kick)))); }
+.crosshair .tick.r { transform: translateX(calc(var(--gap) + var(--kick))); }
+.crosshair .ring { transition: r var(--motion-fast) var(--motion-ease); }
+.crosshair[data-target] { color: var(--c-danger); }
+.crosshair[data-aim] { --gap: 2px; }
+.crosshair .hitmark { opacity: 0; }
+.crosshair .hitmark .n { stroke: var(--c-text); }
+.crosshair[data-hit] .hitmark { animation: hit 140ms var(--motion-ease-out); }
+.crosshair[data-kill] .hitmark { animation: hit 260ms var(--motion-ease-out); }
+.crosshair[data-kill] .hitmark .n { stroke: var(--c-danger); stroke-width: 2.6; }
+.crosshair .reload-arc { opacity: 0; }
+.crosshair[data-reloading] .reload-arc { opacity: 1; }
+.crosshair .reload-arc .n { stroke: var(--c-warning); }
+
+/* ---------- panah musuh di luar layar ---------- */
+.edge-arrow {
+  position: absolute; width: 28px; height: 28px; translate: -50% -50%; color: var(--c-danger);
+  rotate: var(--angle, 0deg); transition: opacity var(--motion-fast);
+}
+.edge-arrow svg { width: 100%; height: 100%; overflow: visible; }
+.edge-arrow .o { fill: var(--c-outline); }
+.edge-arrow .n { fill: currentColor; filter: drop-shadow(var(--glow-sm) currentColor); }
+.edge-arrow[data-attacking] { animation: pulse 400ms ease-in-out infinite; }
+
+/* ---------- efek layar ---------- */
+.vignette {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(var(--c-danger-rgb) / var(--a-vignette-damage)) 100%);
+}
+.vignette[data-hit] { animation: vignette 450ms var(--motion-ease-out); }
+.vignette--shield { background: radial-gradient(ellipse at center, transparent 60%, rgb(var(--c-shield-rgb) / .45) 100%); }
+.vignette[data-critical] { opacity: .7; animation: pulse 900ms ease-in-out infinite; }
+.fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.shake { animation: shake 90ms linear; }
+
+@keyframes pulse { 50% { opacity: .45; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.18); opacity: 0; } }
+@keyframes hit { 0% { opacity: 1; transform: scale(.7); } 40% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes vignette { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes shake {
+  25% { translate: 2px -1px; } 50% { translate: -2px 1px; } 75% { translate: 1px 2px; } 100% { translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake, .vignette[data-critical], .vital--hp[data-state='critical'] .bar__fill, .edge-arrow[data-attacking] { animation: none; }
+  .vital--shield[data-state='recharging'] .bar__fill { animation: none; background: var(--c-shield); }
+}

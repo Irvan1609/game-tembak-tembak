@@ -10,6 +10,7 @@ Tombol FIRE,hud,must,yes,no,
 Tombol AIM (zoom + sebar mengecil),hud,should,yes,no,original punya AIM; zoom = tebakan
 Hit marker saat mengenai drone,hud,must,partial,no,tidak disebut; standar genre
 Bar darah pemain dan kilat damage,hud,must,partial,no,darah tersirat dari power-up penambah darah
+Perisai yang menyerap damage dan pulih otomatis,hud,should,no,no,tambahan klon (permintaan desain HUD); tidak disebut di sumber original
 Nomor gelombang dan musuh tersisa,hud,must,yes,no,caption wave 6
 Panah penunjuk musuh di luar layar,hud,must,partial,no,tidak disebut; wajib untuk arena 360
 Skor selama run,hud,should,partial,no,skor tidak dijelaskan di sumber
