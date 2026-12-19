@@ -12,3 +12,4 @@ dist/
 /replica/screens/*.png
 /replica/screens/*.jpg
 /replica/diffs/
+/public/mediapipe/wasm/

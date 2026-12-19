@@ -272,12 +272,21 @@ export class WavePill {
     this.el.querySelector('.wave__left')!.textContent = `${left} musuh`;
     this.el.toggleAttribute('data-boss', boss);
   }
+
+  /** Mode bareng teman: label bebas (mis. sisa waktu). */
+  setText(label: string, num: string, sub: string) {
+    this.el.querySelector('.wave__label')!.textContent = label;
+    this.el.querySelector('.wave__num')!.textContent = num;
+    this.el.querySelector('.wave__left')!.textContent = sub;
+    this.el.removeAttribute('data-boss');
+  }
 }
 
 export class Score {
   readonly el = h('div', 'score scrim', '<div class="wave__label">Skor</div><div class="score__num">0</div>');
 
-  set(v: number) {
+  set(v: number, label = 'Skor') {
+    this.el.querySelector('.wave__label')!.textContent = label;
     this.el.querySelector('.score__num')!.textContent = v.toLocaleString('id-ID');
   }
 }

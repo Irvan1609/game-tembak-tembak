@@ -10,11 +10,12 @@ import { MuzzleFlash } from '../fx/muzzle-flash';
 import { sfx } from '../audio/sfx';
 import { Game, type RunStats } from '../game/game';
 import { loadPalette } from '../render/palette';
+import { MpController } from '../mp/controller';
 import {
   calibrateScreen, gameOverScreen, homeScreen, pauseScreen, permissionScreen, scoresScreen, settingsScreen,
 } from './screens';
 
-type State = 'home' | 'permission' | 'calibrate' | 'playing' | 'paused' | 'gameover' | 'settings' | 'scores';
+type State = 'home' | 'permission' | 'calibrate' | 'playing' | 'paused' | 'gameover' | 'settings' | 'scores' | 'mp';
 
 export class App {
   private state: State = 'home';
@@ -31,22 +32,35 @@ export class App {
   private orientResult: OrientationResult | null = null;
   private settingsReturn: State = 'home';
   private raf = 0;
+  private mp: MpController;
 
   constructor(root: { video: HTMLVideoElement; canvas: HTMLCanvasElement; ui: HTMLElement; hudHost: HTMLElement }) {
     this.camera = new Camera(root.video);
     this.canvas = root.canvas;
     this.ui = root.ui;
+    // tombol HUD dipakai bersama mode solo dan mode bareng teman
     this.hud = new Hud({
-      onFire: (down) => this.game?.setTrigger(down),
-      onAim: (on) => this.game?.setAim(on),
-      onWeapon: (w) => this.game?.selectWeapon(w),
-      onPause: () => this.pause(),
+      onFire: (down) => (this.mp.playing ?? this.game)?.setTrigger(down),
+      onAim: (on) => (this.mp.playing ?? this.game)?.setAim(on),
+      onWeapon: (w) => (this.mp.playing ?? this.game)?.selectWeapon(w),
+      onPause: () => (this.state === 'mp' ? this.mp.openMenu() : this.pause()),
     });
     this.hud.el.hidden = true;
     root.hudHost.append(this.hud.el);
     this.flash = new MuzzleFlash(MuzzleFlash.colorsFromCss(), this.hud.el);
     root.hudHost.append(this.flash.canvas);
     this.orientation.enableDrag(this.canvas);
+    this.mp = new MpController({
+      ui: this.ui,
+      hudHost: root.hudHost,
+      hud: this.hud,
+      flash: this.flash,
+      camera: this.camera,
+      sfx,
+      show: (n) => this.show(n),
+      openSettings: () => this.openSettings('mp'),
+      exit: () => this.go('home'),
+    });
     this.applySettings();
 
     // audio harus dibuka oleh gestur pertama
@@ -57,6 +71,7 @@ export class App {
     onLifecycle({
       hidden: () => {
         if (this.state === 'playing') this.pause();
+        this.mp.playing?.setTrigger(false);
         void keepAwake(false);
         void sfx.suspend();
       },
@@ -64,7 +79,8 @@ export class App {
         if (this.save.settings.cameraEnabled && this.cameraResult === 'ok' && !this.camera.active) void this.camera.start();
       },
       back: () => {
-        if (this.state === 'playing') this.pause();
+        if (this.state === 'mp') this.mp.back();
+        else if (this.state === 'playing') this.pause();
         else if (this.state === 'paused') this.resume();
         else if (this.state !== 'home') this.go('home');
       },
@@ -79,7 +95,7 @@ export class App {
   // ------------------------------------------------------------------ loop
   private loop = (now: number) => {
     this.raf = requestAnimationFrame(this.loop);
-    if (this.game && this.state !== 'home' && this.state !== 'permission' && this.state !== 'scores') this.game.frame(now);
+    if (this.game && !['home', 'permission', 'scores', 'mp'].includes(this.state) && !(this.state === 'settings' && this.settingsReturn === 'mp')) this.game.frame(now);
   };
 
   private baseFov = () =>
@@ -131,6 +147,7 @@ export class App {
             best: this.save.bestScores[0],
             warnings: this.warnings(),
             onPlay: () => this.play(),
+            onMultiplayer: () => this.openMp(),
             onScores: () => this.go('scores'),
             onSettings: () => this.openSettings('home'),
           }),
@@ -185,10 +202,16 @@ export class App {
               if (camChanged) void this.syncCamera();
             },
             onTestSound: () => sfx.play('pistol'),
-            onBack: () => this.go(this.settingsReturn),
+            onBack: () => {
+              if (this.settingsReturn !== 'mp') return this.go(this.settingsReturn);
+              this.state = 'mp';
+              this.mp.returnFromSettings();
+            },
           }),
         );
         break;
+      case 'mp':
+        break; // layar diatur MpController
       case 'gameover':
         break; // ditampilkan oleh onDead (butuh statistik)
     }
@@ -199,6 +222,12 @@ export class App {
     if (!window.isSecureContext) w.push({ kind: 'error', title: 'Kamera tidak bisa dipakai di alamat ini', body: 'Buka lewat https:// atau localhost. Di alamat http biasa, browser memblokir kamera dan sensor.' });
     if (isInAppBrowser()) w.push({ kind: 'warn', title: 'Sebaiknya buka di Chrome atau Safari', body: 'Browser di dalam aplikasi media sosial sering memblokir kamera.' });
     return w;
+  }
+
+  private openMp() {
+    this.game?.reset();
+    this.go('mp');
+    this.mp.open();
   }
 
   private play() {
@@ -335,6 +364,11 @@ export class App {
 
   // ------------------------------------------------------------------ keyboard (desktop)
   private onKey = (e: KeyboardEvent) => {
+    if (this.state === 'mp') {
+      if (e.key === 'Escape') this.mp.back();
+      else this.mp.onKey(e, true);
+      return;
+    }
     if (e.key === 'Escape') {
       if (this.state === 'playing') this.pause();
       else if (this.state === 'paused') this.resume();
@@ -359,6 +393,7 @@ export class App {
   };
 
   private onKeyUp = (e: KeyboardEvent) => {
+    if (this.state === 'mp') return this.mp.onKey(e, false);
     if (e.code === 'Space') {
       this.game?.setTrigger(false);
       this.hud.fire.el.removeAttribute('data-pressed');
@@ -367,7 +402,7 @@ export class App {
 
   /** Untuk tes e2e. */
   get debug() {
-    return { state: this.state, game: this.game, orientation: this.orientation, camera: this.camera, orientResult: this.orientResult, cameraResult: this.cameraResult };
+    return { state: this.state, mp: this.mp, game: this.game, orientation: this.orientation, camera: this.camera, orientResult: this.orientResult, cameraResult: this.cameraResult };
   }
 
   dispose() {

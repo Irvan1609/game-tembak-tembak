@@ -27,7 +27,8 @@ export interface SessionEvents {
 const TICK_MS = 100;
 const STATE_EVERY_MS = 250;
 const PING_MS = 2000;
-const SILENCE_MS = 10_000;
+/** Tanpa kabar selama ini = dianggap putus. Longgar, karena HP lambat bisa tersendat saat deteksi. */
+const SILENCE_MS = 20_000;
 
 export class MpSession {
   readonly role: 'host' | 'client';

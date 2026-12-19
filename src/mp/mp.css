@@ -1,0 +1,100 @@
+/* Mode bareng teman. Semua nilai dari tokens.css; satu-satunya warna di luar token adalah
+   warna baju pemain (--sw), yang memang data, bukan gaya. */
+
+/* ---------- form ---------- */
+.input {
+  appearance: none; width: 100%; min-height: var(--size-touch-min); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); border: 1.5px solid var(--c-border-input); background: var(--c-surface); color: var(--c-text);
+  font: inherit; font-size: var(--fs-base);
+}
+.input:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.input--code { flex: 1 1 120px; font-family: var(--font-mono); font-size: var(--fs-xl); letter-spacing: .3em; text-transform: uppercase; }
+.join { display: grid; gap: var(--space-1); }
+.join .lbl, .field .lbl { font-size: var(--fs-sm); font-weight: 600; }
+.cfg > .field { flex: 1 1 140px; }
+
+.swatch {
+  display: inline-block; width: 28px; height: 28px; border-radius: var(--radius-pill); vertical-align: middle;
+  background: var(--sw); border: 2px solid var(--c-border-input); flex: none;
+}
+.swatch--none { background: repeating-linear-gradient(45deg, var(--c-surface), var(--c-surface) 4px, var(--c-surface-raised) 4px, var(--c-surface-raised) 8px); }
+.shirt-now { display: inline-flex; }
+.presets { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.preset {
+  appearance: none; min-width: var(--size-touch-min); min-height: var(--size-touch-min); display: grid; place-items: center;
+  border-radius: var(--radius-pill); border: 2px solid transparent; background: none; cursor: pointer; padding: 0;
+}
+.preset[aria-checked='true'] { border-color: var(--c-accent); box-shadow: var(--glow-sm) rgb(var(--c-accent-rgb) / .6); }
+.preset:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+
+/* ---------- scan ---------- */
+.scan__view { position: relative; aspect-ratio: 3 / 4; border-radius: var(--radius-md); overflow: hidden; background: var(--c-surface); }
+.scan__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.scan__box {
+  position: absolute; left: 30%; right: 30%; top: 58%; bottom: 10%;
+  border: 3px solid var(--c-accent); border-radius: var(--radius-sm); box-shadow: var(--glow-md) rgb(var(--c-accent-rgb) / .6), 0 0 0 999px rgb(var(--c-bg-rgb) / .45);
+}
+
+/* ---------- lobby ---------- */
+.code { font-family: var(--font-mono); color: var(--c-accent); letter-spacing: .15em; }
+.players { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.players li {
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md); background: var(--c-surface); border: 1px solid var(--c-border);
+}
+.players li[data-self] { border-color: var(--c-accent); }
+.players .pn { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.players .pr { font-size: var(--fs-sm); color: var(--c-text-muted); }
+.players .pr[data-ready='true'] { color: var(--c-success); }
+.notice .btn { margin-top: var(--space-2); }
+
+/* ---------- hasil ---------- */
+.standings { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.standings th, .standings td { padding: var(--space-2); text-align: left; border-bottom: 1px solid var(--c-border); }
+.standings thead th { font-size: var(--fs-xs); color: var(--c-text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.standings td:nth-child(n + 3), .standings thead th:nth-child(n + 3) { text-align: right; }
+.standings tr[data-self] th, .standings tr[data-self] td { color: var(--c-accent); }
+
+/* ---------- saat bertanding ---------- */
+body[data-state='mp-playing'] #gl { visibility: hidden; }
+body[data-state='mp-playing'] { touch-action: none; }
+.mp-overlay { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; color: var(--c-accent); }
+
+.mp-feed {
+  position: absolute; top: calc(max(var(--space-3), env(safe-area-inset-top)) + 96px); left: 50%; transform: translateX(-50%);
+  list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); justify-items: center; width: min(90vw, 360px);
+}
+.mp-feed li {
+  padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); font-size: var(--fs-sm); line-height: var(--lh-sm);
+  background: rgb(var(--c-scrim-rgb) / var(--a-scrim)); border: 1px solid var(--c-border); animation: feed-in var(--motion-base) var(--motion-ease-out);
+}
+.mp-feed li[data-mine] { border-color: var(--c-accent); color: var(--c-accent); }
+@keyframes feed-in { from { opacity: 0; transform: translateY(-6px); } }
+
+.mp-center {
+  position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); text-align: center; pointer-events: none;
+  font-family: var(--font-display); font-weight: var(--fw-display); text-transform: uppercase; letter-spacing: .06em;
+}
+.mp-center:empty { display: none; }
+.mp-center[data-kind='count'] { font-size: var(--fs-display); line-height: var(--lh-display); color: var(--c-accent); text-shadow: var(--glow-lg) rgb(var(--c-accent-rgb) / .7); }
+.mp-center[data-kind='down'] {
+  font-size: var(--fs-xl); line-height: var(--lh-xl); color: var(--c-text); padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md); background: rgb(var(--c-scrim-rgb) / var(--a-scrim)); border: 1px solid var(--c-danger);
+}
+.mp-center[data-kind='protect'] {
+  font-size: var(--fs-sm); color: var(--c-shield); top: 40%; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
+  background: rgb(var(--c-scrim-rgb) / var(--a-scrim)); border: 1px solid var(--c-shield);
+}
+body[data-state='mp-playing'][data-down] #cam { filter: grayscale(1) brightness(.6); }
+
+.mp-hint {
+  position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%); max-width: 80vw; text-align: center;
+  padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); font-size: var(--fs-sm);
+  background: rgb(var(--c-scrim-rgb) / var(--a-scrim)); border: 1px solid var(--c-warning); opacity: 0; pointer-events: none;
+}
+.mp-hint[data-show] { animation: hint var(--motion-slow) var(--motion-ease) 1 forwards, hint-out var(--motion-slow) 1.4s forwards; }
+@keyframes hint { to { opacity: 1; } }
+@keyframes hint-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mp-feed li { animation: none; }
+}

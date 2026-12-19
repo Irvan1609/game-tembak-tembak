@@ -5,20 +5,21 @@ import type { RunStats } from '../game/game';
 
 export const GAME_NAME = 'KITAR'; // nama dari /replica-brand (replica/brand.md)
 
-const el = (html: string) => {
+export const el = (html: string) => {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
   return t.content.firstElementChild as HTMLElement;
 };
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (n: number) => Math.round(n).toLocaleString('id-ID');
-const on = (root: HTMLElement, sel: string, f: () => void) => root.querySelector<HTMLElement>(sel)!.addEventListener('click', f);
+export const on = (root: HTMLElement, sel: string, f: () => void) => root.querySelector<HTMLElement>(sel)!.addEventListener('click', f);
 
 // ------------------------------------------------------------------ S01 Beranda
 export function homeScreen(o: {
   best: BestScore | undefined;
   warnings: { kind: 'warn' | 'error'; title: string; body: string }[];
   onPlay: () => void;
+  onMultiplayer: () => void;
   onScores: () => void;
   onSettings: () => void;
 }) {
@@ -30,6 +31,7 @@ export function homeScreen(o: {
         ${o.best ? `<p class="best">Skor terbaik <b>${fmt(o.best.score)}</b> · gelombang ${o.best.wave}</p>` : ''}
         <div class="stack warnings"></div>
         <button class="btn btn--primary btn--big" data-a="play" type="button">Main</button>
+        <button class="btn btn--big" data-a="mp" type="button">Main bareng teman</button>
         <div class="row">
           <button class="btn" data-a="scores" type="button">Skor</button>
           <button class="btn" data-a="settings" type="button">Pengaturan</button>
@@ -39,6 +41,7 @@ export function homeScreen(o: {
   const w = root.querySelector('.warnings')!;
   for (const x of o.warnings) w.append(el(`<div class="notice" data-kind="${x.kind}" role="note"><strong>${esc(x.title)}</strong>${esc(x.body)}</div>`));
   on(root, '[data-a=play]', o.onPlay);
+  on(root, '[data-a=mp]', o.onMultiplayer);
   on(root, '[data-a=scores]', o.onScores);
   on(root, '[data-a=settings]', o.onSettings);
   return root;
