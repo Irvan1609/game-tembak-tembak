@@ -73,8 +73,9 @@ export function permissionScreen(o: { onAllow: () => void; onBack: () => void })
       li.dataset.state = state;
       li.querySelector('.txt')!.innerHTML = `<strong>${k === 'cam' ? 'Kamera' : 'Sensor gerak'}</strong> ${esc(text)}`;
     },
+    /** Kunci semua tombol aksi selama izin diminta (tombolnya bisa sudah diganti oleh actions()). */
     busy(b: boolean) {
-      root.querySelector<HTMLButtonElement>('[data-a=allow]')!.disabled = b;
+      root.querySelectorAll<HTMLButtonElement>('.actions button').forEach((btn) => (btn.disabled = b));
     },
     /** Ganti tombol aksi setelah hasil izin diketahui. */
     actions(buttons: { label: string; primary?: boolean; onClick: () => void }[], message?: { kind: 'warn' | 'error'; title: string; body: string }) {

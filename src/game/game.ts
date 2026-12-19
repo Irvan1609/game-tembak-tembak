@@ -334,13 +334,16 @@ export class Game {
     const n = this.waveN;
     const bonus = 100 * n;
     this.stats.score += bonus;
-    const heal = this.wave?.boss ? 40 : 10;
+    const wasBoss = !!this.wave?.boss;
+    const heal = wasBoss ? 40 : 10;
     this.hp = Math.min(PLAYER.maxHp, this.hp + heal);
-    if (this.wave?.boss) this.shield = PLAYER.maxShield;
+    if (wasBoss) this.shield = PLAYER.maxShield;
     this.wave = null;
     this.intermissionUntil = this.time + INTERMISSION_MS;
     this.d.hud.boss.hide();
-    this.d.hud.banner.show(`Gelombang ${n} bersih`, `+${bonus} skor · +${heal} darah`, 'clear', INTERMISSION_MS - 400);
+    // gelombang boss: judulnya tetap "Boss tumbang" supaya tidak tertimpa banner gelombang bersih
+    if (wasBoss) this.d.hud.banner.show('Boss tumbang', `Gelombang ${n} bersih · +${bonus} skor · +${heal} darah · perisai penuh`, 'clear', INTERMISSION_MS - 400);
+    else this.d.hud.banner.show(`Gelombang ${n} bersih`, `+${bonus} skor · +${heal} darah`, 'clear', INTERMISSION_MS - 400);
     this.d.sfx.play('shieldUp');
   }
 

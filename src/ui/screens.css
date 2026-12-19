@@ -4,6 +4,8 @@
 #cam, #gl { position: fixed; inset: 0; width: 100%; height: 100%; }
 #cam { z-index: 0; object-fit: cover; background: var(--c-bg); transform-origin: 50% 50%; }
 #gl { z-index: 1; touch-action: none; }
+/* Saat bermain: cegah zoom/geser browser dari gestur di arena, tanpa memblokir zoom di menu (WCAG 1.4.4). */
+body[data-state='playing'] { touch-action: none; }
 .fx-canvas { z-index: 2; }
 .hud { z-index: 3; }
 #ui { position: fixed; inset: 0; z-index: 4; pointer-events: none; }

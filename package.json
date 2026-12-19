@@ -8,10 +8,13 @@
     "dev": "npm run tokens && vite --host",
     "build": "npm run tokens && tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "contrast": "python3 .claude/skills/replica-design/contrast.py replica/design/tokens.json"
+    "contrast": "python3 .claude/skills/replica-design/contrast.py replica/design/tokens.json",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@capacitor/cli": "^9.2.0",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^22.20.8",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",

@@ -276,10 +276,11 @@ export class App {
   }
 
   // ------------------------------------------------------------------ main
-  private startRun() {
+  /** recalibrate=false: arah depan dari run sebelumnya dipertahankan (Main lagi). */
+  private startRun(recalibrate = true) {
     const g = this.ensureGame();
     g.reset();
-    this.orientation.calibrate();
+    if (recalibrate) this.orientation.calibrate();
     this.go('playing');
     g.start();
   }
@@ -317,7 +318,7 @@ export class App {
         gameOverScreen({
           stats: s,
           record,
-          onAgain: () => this.go('calibrate'),
+          onAgain: () => this.startRun(false),
           onHome: () => this.go('home'),
         }),
       );

@@ -184,7 +184,8 @@ export class WeaponSwitcher {
     setVar(b.querySelector<HTMLElement>('.weapon__ammo i')!, '--v', mag / WEAPONS[w].magazine);
     b.dataset.state = state;
     const extra = state === 'reloading' ? ', mengisi ulang' : state === 'empty' ? ', kosong' : '';
-    b.setAttribute('aria-label', `${WEAPONS[w].label}, amunisi ${mag} dari ${WEAPONS[w].magazine}${extra}`);
+    // nama diawali angka yang terlihat di tombol (WCAG 2.5.3: label in name)
+    b.setAttribute('aria-label', `${WEAPON_ORDER.indexOf(w) + 1} ${WEAPONS[w].label}, amunisi ${mag} dari ${WEAPONS[w].magazine}${extra}`);
   }
 }
 
