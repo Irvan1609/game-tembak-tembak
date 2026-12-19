@@ -124,6 +124,9 @@
   --size-bar-height: 10px;
   --size-crosshair: 48px;
   --size-logo: 280px;
+  --size-content: 1040px;
+  --size-shot: 260px;
+  --size-prose: 680px;
   --glow-sm: 0 0 4px;
   --glow-md: 0 0 10px;
   --glow-lg: 0 0 22px;

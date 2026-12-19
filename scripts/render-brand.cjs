@@ -50,8 +50,8 @@ async function render(page, svgFile, out, w, h, { round = false, fit = 'fill', m
   await render(page, 'public/favicon.svg', 'public/icons/favicon-32.png', 32, 32);
   await render(page, 'brand/kitar-app-icon.svg', 'brand/kitar-app-icon-1024.png', 1024, 1024);
   await render(page, 'brand/kitar-social.svg', 'public/og.png', 1200, 630);
+  await render(page, 'brand/kitar-feature-graphic.svg', 'replica/launch/store/feature-graphic-1024x500.png', 1024, 500);
   await render(page, 'brand/kitar-logo-dark.svg', 'brand/kitar-logo-dark.png', ...(() => { const m = read('brand/kitar-logo-dark.svg').match(/viewBox="0 0 (\d+) (\d+)"/); return [+m[1] * 2, +m[2] * 2]; })());
-  await render(page, 'public/favicon.svg', 'brand/preview-favicon-16.png', 16, 16);
   await browser.close();
   console.log('PNG selesai');
 })();

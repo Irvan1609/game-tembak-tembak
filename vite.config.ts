@@ -12,6 +12,8 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         design: resolve(import.meta.dirname, 'design.html'),
+        tentang: resolve(import.meta.dirname, 'tentang/index.html'),
+        privasi: resolve(import.meta.dirname, 'privasi/index.html'),
       },
     },
   },

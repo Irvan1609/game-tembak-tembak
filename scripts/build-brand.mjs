@@ -130,6 +130,18 @@ out['public/favicon.svg'] = svg(100, 100, `  <rect width="100" height="100" rx="
   <text x="600" y="520" text-anchor="middle" font-family="Rajdhani, 'Arial Narrow', sans-serif" font-weight="700" font-size="40" letter-spacing="6" fill="${C.text}">PUTAR BADAN. HALAU DRONE.</text>`, 'KITAR — game tembak AR');
 }
 
+// 6b. grafis fitur Google Play 1024x500 (tanpa transparansi)
+{
+  const wp = wordPath('KITAR');
+  const s = 0.95, ww = wp.w * s, x0 = (1024 - (ww + 175)) / 2;
+  out['brand/kitar-feature-graphic.svg'] = svg(1024, 500, `  <defs>${glowFilter('glow', 2.2)}${glowFilter('glowW', 3)}
+    <radialGradient id="bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="${BG2}"/><stop offset="1" stop-color="${BG}"/></radialGradient></defs>
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <g transform="translate(${r1(x0)} 135) scale(1.5)">${markGroup()}</g>
+  <g transform="translate(${r1(x0 + 175)} 155) scale(${s})">${neon(wp.d, { sw: 11, filter: 'glowW' })}</g>
+  <text x="512" y="400" text-anchor="middle" font-family="Rajdhani, 'Arial Narrow', sans-serif" font-weight="700" font-size="34" letter-spacing="5" fill="${C.text}">PUTAR BADAN. HALAU DRONE.</text>`, 'KITAR');
+}
+
 // 7. splash Android (dirender ke banyak ukuran; ukuran dasar potret)
 out['brand/kitar-splash.svg'] = svg(1280, 1920, `  <defs>${glowFilter('glow', 2.2)}</defs>
   <rect width="1280" height="1920" fill="${BG}"/>

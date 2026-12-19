@@ -1,0 +1,31 @@
+{
+  "avoid": [
+    "Light Wars",
+    "LightWars",
+    "Sunbird Creative",
+    "lasertag.lightwars",
+    "L-Bucks",
+    "Shaka Pass",
+    "Viper",
+    "Hornet",
+    "Havoc",
+    "Striker",
+    "Warden",
+    "Hydra",
+    "Tembak Tembak",
+    "tembaktembak"
+  ],
+  "app_store": {
+    "name": "Kitar: AR Drone Shooter",
+    "subtitle": "Turn around. Clear the room.",
+    "promotional_text": "Drones come from every direction. Turn your body to aim, fire with one thumb, and survive wave after wave. No account, no ads.",
+    "description": "KITAR turns your room into an arena. Drones appear in front of you, beside you and behind you. Turn your body, aim with your phone, and clear them out before they close in.\n\nHow to play\n• Allow the camera: your room becomes the arena.\n• Set your forward direction, then stay in one spot.\n• Turn to aim. Tap the big fire button at the bottom right.\n\nWhat's inside\n• Three weapons: a precise pistol, an SMG for swarms, a rocket launcher for armor.\n• Three drone types with different attacks, plus a mothership every five waves.\n• A regenerating shield, weak points on every drone's eye, and enemy shots you can shoot down.\n• Left-handed mode, camera field-of-view setting, haptics and volume.\n\nPrivacy first\n• No account, no ads, no trackers.\n• The camera image is only shown on your screen. It is never recorded or uploaded.\n• Scores and settings stay on your phone.\n\nPlay safe: stand in an open, well-lit space, turn in place, and don't walk while looking at the screen.\n\nNeeds a phone with a rear camera and a gyroscope. Without a gyroscope you can still aim by dragging the screen.",
+    "keywords": "augmented reality,drones,camera,gyroscope,arcade,waves,boss,solo,robot,fps,action,gun,survival",
+    "whats_new": "First release: solo mode, three weapons, three drone types and a boss every five waves."
+  },
+  "google_play": {
+    "title": "Kitar: AR Drone Shooter",
+    "short_description": "Turn your body to aim and clear waves of drones from your room. Solo AR shooter.",
+    "full_description": "KITAR turns your room into an arena. Drones appear in front of you, beside you and behind you. Turn your body, aim with your phone, and clear them out before they close in.\n\nHow to play\n• Allow the camera: your room becomes the arena.\n• Set your forward direction, then stay in one spot.\n• Turn to aim. Tap the big fire button at the bottom right.\n\nWhat's inside\n• Three weapons: a precise pistol, an SMG for swarms, a rocket launcher for armor.\n• Three drone types with different attacks, plus a mothership every five waves.\n• A regenerating shield, weak points on every drone's eye, and enemy shots you can shoot down.\n• Left-handed mode, camera field-of-view setting, haptics and volume.\n\nPrivacy first\n• No account, no ads, no trackers.\n• The camera image is only shown on your screen. It is never recorded or uploaded.\n• Scores and settings stay on your phone.\n\nPlay safe: stand in an open, well-lit space, turn in place, and don't walk while looking at the screen.\n\nNeeds a phone with a rear camera and a gyroscope. Without a gyroscope you can still aim by dragging the screen."
+  }
+}
