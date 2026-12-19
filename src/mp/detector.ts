@@ -16,9 +16,13 @@ export interface Person {
 }
 
 export interface Detector {
-  detect(video: HTMLVideoElement, now: number): Person[];
+  /** Tidak menahan thread utama: hasil datang belakangan. */
+  detect(video: HTMLVideoElement, now: number): Promise<Person[]>;
   close(): void;
 }
+
+/** Lebar frame yang dianalisis. Model hanya melihat 320×320, jadi frame 1280 px cuma membuang waktu. */
+export const DETECT_WIDTH = 320;
 
 const BASE = `${import.meta.env.BASE_URL}mediapipe/`;
 
@@ -26,7 +30,7 @@ const BASE = `${import.meta.env.BASE_URL}mediapipe/`;
 const fakePeople = () => (window as unknown as { __fakePeople?: Person[] }).__fakePeople;
 
 class FakeDetector implements Detector {
-  detect() {
+  async detect() {
     return fakePeople() ?? [];
   }
   close() {}
@@ -54,45 +58,103 @@ async function fetchWithProgress(url: string, onProgress?: (p: number) => void) 
 
 let shared: Promise<Detector> | null = null;
 
+const ready = (v: HTMLVideoElement) => v.videoWidth > 0 && v.videoHeight > 0 && v.readyState >= 2;
+const smallSize = (v: HTMLVideoElement) => {
+  const w = Math.min(DETECT_WIDTH, v.videoWidth);
+  return { w, h: Math.max(1, Math.round((w * v.videoHeight) / v.videoWidth)) };
+};
+
+/** Utama: model di Web Worker, frame dikecilkan dulu oleh browser (createImageBitmap). */
+async function workerDetector(model: Uint8Array): Promise<Detector> {
+  if (typeof Worker === 'undefined' || typeof createImageBitmap === 'undefined') throw new Error('no worker');
+  const worker = new Worker(new URL('./detect.worker.ts', import.meta.url), { type: 'module' });
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('worker timeout')), 30_000);
+    worker.onerror = (e) => { clearTimeout(timer); reject(new Error(e.message || 'worker error')); };
+    worker.onmessage = (e) => {
+      if (e.data?.t === 'ready') { clearTimeout(timer); resolve(); }
+      else if (e.data?.t === 'error') { clearTimeout(timer); reject(new Error(e.data.message)); }
+    };
+    const buf = model.slice().buffer;
+    worker.postMessage({ t: 'init', wasm: new URL(`${BASE}wasm`, location.href).href, model: buf }, [buf]);
+  }).catch((e) => { worker.terminate(); throw e; });
+
+  const waiting = new Map<number, (p: Person[]) => void>();
+  worker.onmessage = (e) => {
+    if (e.data?.t !== 'result') return;
+    waiting.get(e.data.ts)?.(e.data.people);
+    waiting.delete(e.data.ts);
+  };
+  let lastTs = 0;
+  return {
+    async detect(video, now) {
+      if (!ready(video)) return [];
+      const { w, h } = smallSize(video);
+      const bitmap = await createImageBitmap(video, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' });
+      const ts = (lastTs = Math.max(lastTs + 1, Math.round(now))); // stempel waktu harus naik
+      return new Promise<Person[]>((resolve) => {
+        waiting.set(ts, resolve);
+        worker.postMessage({ t: 'frame', bitmap, ts }, [bitmap]);
+      });
+    },
+    close() {
+      for (const r of waiting.values()) r([]);
+      waiting.clear();
+      worker.terminate();
+      shared = null;
+    },
+  };
+}
+
+/** Cadangan bila worker tidak bisa dipakai: di thread utama, tetap dengan frame kecil. */
+async function mainThreadDetector(model: Uint8Array): Promise<Detector> {
+  const { FilesetResolver, ObjectDetector } = await import('@mediapipe/tasks-vision');
+  const fileset = await FilesetResolver.forVisionTasks(`${BASE}wasm`);
+  const make = (delegate: 'GPU' | 'CPU') =>
+    ObjectDetector.createFromOptions(fileset, {
+      baseOptions: { modelAssetBuffer: model, delegate },
+      runningMode: 'VIDEO',
+      scoreThreshold: 0.35,
+      maxResults: 6,
+      categoryAllowlist: ['person'],
+    });
+  const od = await make('GPU').catch(() => make('CPU'));
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d')!;
+  let lastTs = 0;
+  return {
+    async detect(video, now) {
+      if (!ready(video)) return [];
+      const { w, h } = smallSize(video);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      ctx.drawImage(video, 0, 0, w, h);
+      const ts = (lastTs = Math.max(lastTs + 1, Math.round(now)));
+      const r = od.detectForVideo(canvas, ts);
+      return r.detections
+        .filter((d) => d.boundingBox)
+        .map((d) => {
+          const b = d.boundingBox!;
+          return { x: b.originX / w, y: b.originY / h, w: b.width / w, h: b.height / h, score: d.categories[0]?.score ?? 0 };
+        });
+    },
+    close() {
+      od.close();
+      shared = null;
+    },
+  };
+}
+
 /** Muat sekali per sesi halaman; pemanggilan berikutnya memakai yang sama. */
 export function loadDetector(onProgress?: (p: number) => void): Promise<Detector> {
   if (fakePeople()) return Promise.resolve(new FakeDetector());
   shared ??= (async () => {
-    const [{ FilesetResolver, ObjectDetector }, model] = await Promise.all([
-      import('@mediapipe/tasks-vision'),
-      fetchWithProgress(`${BASE}efficientdet_lite0.tflite`, onProgress),
-    ]);
-    const fileset = await FilesetResolver.forVisionTasks(`${BASE}wasm`);
-    const make = (delegate: 'GPU' | 'CPU') =>
-      ObjectDetector.createFromOptions(fileset, {
-        baseOptions: { modelAssetBuffer: model, delegate },
-        runningMode: 'VIDEO',
-        scoreThreshold: 0.35,
-        maxResults: 6,
-        categoryAllowlist: ['person'],
-      });
-    const od = await make('GPU').catch(() => make('CPU'));
+    const model = await fetchWithProgress(`${BASE}efficientdet_lite0.tflite`, onProgress);
+    const det = await workerDetector(model).catch((e) => {
+      console.warn('[kitar] deteksi di worker gagal, pakai thread utama:', e);
+      return mainThreadDetector(model);
+    });
     onProgress?.(1);
-    let lastTs = 0;
-    return {
-      detect(video: HTMLVideoElement, now: number) {
-        const vw = video.videoWidth, vh = video.videoHeight;
-        if (!vw || !vh || video.readyState < 2) return [];
-        const ts = Math.max(lastTs + 1, Math.round(now)); // stempel waktu harus naik
-        lastTs = ts;
-        const r = od.detectForVideo(video, ts);
-        return r.detections
-          .filter((d) => d.boundingBox)
-          .map((d) => {
-            const b = d.boundingBox!;
-            return { x: b.originX / vw, y: b.originY / vh, w: b.width / vw, h: b.height / vh, score: d.categories[0]?.score ?? 0 };
-          });
-      },
-      close() {
-        od.close();
-        shared = null;
-      },
-    } satisfies Detector;
+    return det;
   })();
   shared.catch(() => (shared = null));
   return shared;

@@ -13,8 +13,9 @@ import type { Detector, Person } from './detector';
 import type { LobbyPlayer, MatchEvent, MatchSnap, PlayerSnap } from './protocol';
 
 const DETECT_MIN_GAP_MS = 100;
-/** Jeda antar-deteksi minimal sekian kali durasi deteksi terakhir: HP lambat tetap lancar dibidik. */
-const DETECT_LOAD_FACTOR = 2;
+/** Jeda antar-deteksi minimal sekian kali durasi deteksi terakhir: HP lambat tidak kepanasan dan
+ * prosesornya tetap tersisa untuk video kamera (deteksi sendiri jalan di worker). */
+const DETECT_LOAD_FACTOR = 1.5;
 /** Kotak orang dianggap masih ada sebentar setelah hilang dari deteksi (deteksi kadang berkedip). */
 const PERSON_HOLD_MS = 250;
 const HEAD_FRAC = 0.18;
@@ -59,6 +60,7 @@ export class PvpGame {
   private lastFrame = performance.now();
   private lastDetect = 0;
   private detectCost = 0;
+  private detecting = false;
   private people: Person[] = [];
   private peopleAt = 0;
   private snap: MatchSnap | null = null;
@@ -261,20 +263,29 @@ export class PvpGame {
     const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
 
-    if (now - this.lastDetect >= Math.max(DETECT_MIN_GAP_MS, this.detectCost * DETECT_LOAD_FACTOR)) {
+    if (!this.detecting && now - this.lastDetect >= Math.max(DETECT_MIN_GAP_MS, this.detectCost * DETECT_LOAD_FACTOR)) {
       this.lastDetect = now;
-      try {
-        const t0 = performance.now();
-        const found = this.d.detector.detect(this.d.video, now);
-        this.detectCost = this.detectCost * 0.7 + (performance.now() - t0) * 0.3;
-        if (found.length || now - this.peopleAt > PERSON_HOLD_MS) {
-          this.people = found;
-          if (found.length) this.peopleAt = now;
-          this.ids.clear();
-        }
-      } catch {
-        this.people = [];
-      }
+      this.detecting = true;
+      const t0 = performance.now();
+      this.d.detector.detect(this.d.video, now).then(
+        (found) => {
+          this.detecting = false;
+          this.detectCost = this.detectCost * 0.7 + (performance.now() - t0) * 0.3;
+          if (!this.running) return;
+          const at = performance.now();
+          if (found.length || at - this.peopleAt > PERSON_HOLD_MS) {
+            this.people = found;
+            if (found.length) this.peopleAt = at;
+            this.ids.clear();
+            // kenali langsung, supaya label nama dan bidikan tidak berkedip menunggu jadwal berikutnya
+            if (found.length) this.identify(at);
+          }
+        },
+        () => {
+          this.detecting = false;
+          this.people = [];
+        },
+      );
     }
 
     if (this.people.length && now - this.lastIdentify >= IDENTIFY_EVERY_MS) this.identify(now);
@@ -353,7 +364,8 @@ export class PvpGame {
       seen: p.testSig ?? this.sampleTorso(p),
       bearing: bearingOf(heading, p.x + p.w / 2, v.videoWidth, v.videoHeight, this.d.fovDeg()),
     }));
-    const res = assign(sightings, this.candidates(), this.memory, now);
+    const self = this.d.players().find((p) => p.id === this.d.selfId());
+    const res = assign(sightings, this.candidates(), this.memory, now, self?.sig ?? null);
     this.ids.clear();
     this.people.forEach((p, key) => {
       const id = p.testId ? ({ kind: 'match', id: p.testId, margin: Infinity } as Identity) : res.get(key) ?? ({ kind: 'none' } as Identity);

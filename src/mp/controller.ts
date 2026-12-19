@@ -235,7 +235,7 @@ export class MpController {
   private async warmUp(det: Detector) {
     const v = this.d.camera.video;
     for (let i = 0; i < 40 && (v.readyState < 2 || !v.videoWidth); i++) await new Promise((r) => setTimeout(r, 100));
-    try { det.detect(v, performance.now()); } catch { /* dicoba lagi saat bertanding */ }
+    try { await det.detect(v, performance.now()); } catch { /* dicoba lagi saat bertanding */ }
   }
 
   private events: Partial<SessionEvents> = {

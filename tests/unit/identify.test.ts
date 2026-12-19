@@ -91,6 +91,28 @@ describe('mengenali pemain', () => {
     expect(assign([{ key: 0, seen: null, bearing: null }], [], none, 0).get(0)?.kind).toBe('none');
   });
 
+  it('satu lawan: warna jelas lain bukan dia, kecuali kompas lawan menghadap balik', () => {
+    const skin = rgbToLab(205, 150, 120);
+    // berdua, lawan berbaju merah; yang terlihat tidak berbaju
+    expect(assign([{ key: 0, seen: skin, bearing: null }], [cand('x', red)], none, 0).get(0)?.kind).toBe('none');
+    // warna mirip: tetap dia (cahaya berbeda)
+    expect(assign([{ key: 0, seen: rgbToLab(170, 50, 50), bearing: null }], [cand('x', red)], none, 0).get(0)).toMatchObject({ kind: 'match', id: 'x' });
+    // warna lain, tapi lawan menghadap tepat ke penembak: percaya kompas
+    expect(assign([{ key: 0, seen: skin, bearing: 90 }], [cand('x', red, 270)], none, 0).get(0)).toMatchObject({ kind: 'match', id: 'x' });
+    expect(assign([{ key: 0, seen: skin, bearing: 90 }], [cand('x', red, 180)], none, 0).get(0)?.kind).toBe('none');
+  });
+
+  it('HP dipinjam untuk menembak pemiliknya: tidak dihitung kena lawan', () => {
+    // pemilik HP berbaju biru, lawan berbaju hitam; yang terlihat berbaju biru
+    const r = assign([{ key: 0, seen: blue, bearing: null }], [cand('lawan', black)], none, 0, blue);
+    expect(r.get(0)?.kind).toBe('none');
+    // dengan banyak lawan juga
+    const r2 = assign([{ key: 0, seen: blue, bearing: null }], [cand('a', black), cand('b', red)], none, 0, blue);
+    expect(r2.get(0)?.kind).toBe('none');
+    // warna sama dengan lawan: tidak bisa dibedakan, tetap dihitung kena lawan
+    expect(assign([{ key: 0, seen: blue, bearing: null }], [cand('lawan', blue)], none, 0, blue).get(0)).toMatchObject({ kind: 'match' });
+  });
+
   it('skor: petunjuk yang tidak ada netral untuk semua kandidat', () => {
     const s = { key: 0, seen: null, bearing: null };
     expect(score(s, cand('a'), undefined, 0).total).toBe(score(s, cand('b', blue, 10), undefined, 0).total);

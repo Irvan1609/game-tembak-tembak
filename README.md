@@ -70,6 +70,14 @@ Cara kerjanya:
   - **siapa yang menghadap balik**: kompas pemain itu kira-kira berlawanan dengan arah bidikan.
   Kalau ada beberapa orang di layar, tiap orang dicocokkan ke pemain yang berbeda. Saat petunjuknya
   bertentangan, game tidak menebak dan menampilkan "Tidak yakin".
+  Main berdua pun warna tetap dicek: orang yang warnanya jelas lain dari baju lawan tidak dihitung
+  (kecuali kompas lawan menghadap tepat ke penembak), dan orang yang jelas lebih mirip pemilik HP
+  sendiri (mis. HP dipinjam untuk menembak pemiliknya) juga tidak dihitung.
+- Deteksi orang jalan di Web Worker dengan frame yang dikecilkan ke lebar 320 px, jadi video kamera dan
+  bidikan tidak tersendat walau HP-nya lambat.
+- Hemat data: host hanya mengirim yang berubah, dengan nomor pemain pendek (`src/mp/wire.ts`).
+  Pertandingan 6 orang sekitar 2,2 KB/detik dari host (dulu sekitar 19 KB/detik), kira-kira 0,7 MB per
+  5 menit. Tiap HP lain mengirim sekitar 0,1 KB/detik.
 - Kompas: `deviceorientationabsolute` di Android Chrome, `webkitCompassHeading` di iPhone. Tanpa kompas
   (atau di desktop), pemain dikenali dari warna baju saja; lobby menandai HP yang punya kompas.
 - Kode ada di `src/mp/`.

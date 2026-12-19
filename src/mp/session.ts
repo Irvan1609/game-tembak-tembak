@@ -9,6 +9,7 @@ import { newRoomCode } from './room-code';
 import { TransportFailure, type Transport, type TransportFactory } from './transport';
 import type { ColorSig } from './color-sig';
 import type { WeaponClass } from '../data/balance';
+import { SnapDecoder, SnapEncoder, type DeltaMsg } from './wire';
 
 export interface Profile {
   name: string;
@@ -25,7 +26,8 @@ export interface SessionEvents {
 }
 
 const TICK_MS = 100;
-const STATE_EVERY_MS = 250;
+/** Perubahan kecil (perisai pulih, arah kompas) dikumpulkan dan dikirim paling sering sekali per jeda ini. */
+const STATE_EVERY_MS = 500;
 const PING_MS = 2000;
 /** Tanpa kabar selama ini = dianggap putus. Longgar, karena HP lambat bisa tersendat saat deteksi. */
 const SILENCE_MS = 20_000;
@@ -39,6 +41,8 @@ export class MpSession {
   private players = new Map<string, LobbyPlayer>();
   private config: MatchConfig = { ...DEFAULT_CONFIG };
   match: Match | null = null;
+  private encoder: SnapEncoder | null = null;
+  private decoder: SnapDecoder | null = null;
   private tickTimer: ReturnType<typeof setInterval> | undefined;
   private lastState = 0;
   private lastSeen = new Map<string, number>();
@@ -134,7 +138,9 @@ export class MpSession {
     const ps = [...this.players.values()];
     this.match = new Match(ps, this.config, performance.now());
     this.lastState = 0;
-    this.broadcast({ t: 'start', config: this.config, names: Object.fromEntries(ps.map((p) => [p.id, p.name])) });
+    const roster = ps.map((p) => p.id);
+    this.encoder = new SnapEncoder(roster);
+    this.broadcast({ t: 'start', config: this.config, names: Object.fromEntries(ps.map((p) => [p.id, p.name])), roster });
     this.hostTick();
     return true;
   }
@@ -148,7 +154,7 @@ export class MpSession {
     if (to === this.selfId) this.fromHost(m);
     else this.t.send(to, m);
   }
-  private broadcast(m: HostMsg) {
+  private broadcast(m: HostMsg | DeltaMsg) {
     this.t.send('*', m);
     this.fromHost(m);
   }
@@ -189,17 +195,15 @@ export class MpSession {
       case 'hit': {
         if (!this.match || !this.players.has(from)) return;
         const ev = this.match.applyHit(from, m.target, m.weapon, m.head, performance.now());
-        if (ev?.length) {
-          this.broadcast({ t: 'events', e: ev });
-          this.pushState(true);
-        }
+        if (ev?.length) this.pushState(ev);
         break;
       }
       case 'heading':
         this.match?.setHeading(from, m.h);
         break;
       case 'ping':
-        if (from !== this.selfId) this.t.send(from, { t: 'pong' } satisfies HostMsg);
+        // saat bertanding, pesan pertandingan sudah jadi tanda host masih ada
+        if (from !== this.selfId && !this.match) this.t.send(from, { t: 'pong' } satisfies HostMsg);
         break;
     }
   }
@@ -208,9 +212,7 @@ export class MpSession {
     this.lastSeen.delete(id);
     if (!this.players.delete(id)) return;
     if (this.match) {
-      const ev = this.match.remove(id);
-      if (ev.length) this.broadcast({ t: 'events', e: ev });
-      this.pushState(true);
+      this.pushState(this.match.remove(id), true);
     } else this.broadcastLobby();
   }
 
@@ -218,18 +220,21 @@ export class MpSession {
     const now = performance.now();
     for (const [id, seen] of this.lastSeen) if (now - seen > SILENCE_MS) this.dropPlayer(id);
     if (!this.match) return;
-    const ev = this.match.tick(now);
-    if (ev.length) this.broadcast({ t: 'events', e: ev });
-    this.pushState(ev.length > 0);
+    this.pushState(this.match.tick(now));
   }
 
-  private pushState(force: boolean) {
-    const m = this.match;
-    if (!m) return;
+  /** Kirim kejadian sekarang juga; perubahan lain dikumpulkan sampai STATE_EVERY_MS. */
+  private pushState(events: MatchEvent[], force = false) {
+    const m = this.match, enc = this.encoder;
+    if (!m || !enc) return;
     const now = performance.now();
-    if (force || now - this.lastState >= STATE_EVERY_MS || m.phase === 'ended') {
-      this.lastState = now;
-      this.broadcast({ t: 'state', s: m.snapshot(now) });
+    const ended = m.phase === 'ended';
+    if (events.length || force || ended || now - this.lastState >= STATE_EVERY_MS) {
+      const msg = enc.encode(m.snapshot(now), events, now, ended);
+      if (msg) {
+        this.lastState = now;
+        this.broadcast(msg);
+      }
     }
     if (m.phase === 'ended') {
       this.match = null;
@@ -239,7 +244,7 @@ export class MpSession {
   }
 
   // ------------------------------------------------------------------ klien (dan host untuk dirinya)
-  private fromHost(m: HostMsg) {
+  private fromHost(m: HostMsg | DeltaMsg) {
     this.hostSeen = performance.now();
     switch (m.t) {
       case 'welcome':
@@ -253,14 +258,16 @@ export class MpSession {
         if (this.role === 'host' || this.welcomed) this.on.lobby?.(m.players, m.config);
         break;
       case 'start':
+        this.decoder = new SnapDecoder(m.roster);
         this.on.start?.(m.config, m.names);
         break;
-      case 'state':
-        this.on.state?.(m.s);
+      case 'd': {
+        if (!this.decoder) break;
+        const { snap, events } = this.decoder.apply(m, performance.now());
+        if (events.length) this.on.events?.(events);
+        this.on.state?.(snap);
         break;
-      case 'events':
-        this.on.events?.(m.e);
-        break;
+      }
       case 'end':
         this.on.end?.(m.standings);
         break;

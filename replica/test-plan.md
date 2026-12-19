@@ -102,6 +102,8 @@ akhir pertandingan), pencocokan warna baju, kode room, dan validasi pesan jaring
 | M04-E1 | dua pemain pilih warna sama; 7 orang gabung | peringatan baju mirip; orang ke-7 "Room penuh" | ya |
 | M05-H1 | isi nama + warna, muat ulang | nama dan warna diingat | ya |
 | M05-H2 | scan baju kamera depan (desktop) | warna tersimpan (L, a, b) | ya |
+| M07-U1 | unit: berdua, orang tak berbaju / berbaju sangat beda; HP dipinjam untuk menembak pemiliknya | tidak dihitung kena lawan; warna mirip atau kompas lawan menghadap balik tetap kena | ya (unit) |
+| M08-U1 | unit: 6 pemain 60 detik, satu tembakan SMG per detik | host < 3,5 KB/detik (terukur 2,2); format ringkas bolak-balik sama | ya (unit) |
 | M06-H1 | 3 pemain baju merah semua, kompas palsu: Budi menghadap balik ke Ana, Cici ke samping | label "Budi" di atas bingkai, tembakan mengenai Budi saja, ingatan arah Budi = 0°; saat petunjuk bertentangan muncul "Tidak yakin" dan tidak ada yang kena | ya |
 | M-E | gabung saat pertandingan berjalan | ditolak "Pertandingan sedang berjalan" | unit |
 | M-E | laporan kena lebih cepat dari laju tembak, ke diri sendiri, ke pemain yang tumbang | ditolak host | unit |
@@ -145,3 +147,4 @@ belum dilakukan (masuk daftar manual).
    benar? Coba juga di ruangan redup dan di luar ruangan (cahaya berbeda dari saat scan).
 10. **Jaringan seluler vs Wi-Fi yang sama:** room tetap tersambung? (Wi-Fi kantor/sekolah kadang memblokir WebRTC.)
 11. **APK:** kamera depan untuk scan baju bisa dibuka, dan kamera belakang kembali menyala sesudahnya.
+12. **Kamera delay:** di HP paling lambat, saat bertanding, apakah gambar kamera tetap mulus? (deteksi sekarang di worker)

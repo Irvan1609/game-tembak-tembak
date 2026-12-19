@@ -47,6 +47,10 @@ export const ID = {
   minMargin: 1,
   /** Lebih ketat untuk label nama dan untuk memperbarui ingatan arah. */
   sureMargin: 1.5,
+  /** Satu lawan: warna sejauh ini (≈2,5σ) bukan dia, kecuali kompas lawan menghadap balik ke penembak. */
+  soloMaxColor: 35,
+  /** Skor arah-hadap sebaik ini (selisih ≲ 25°) dianggap konfirmasi kompas. */
+  facingConfirm: -0.3,
 };
 
 const gauss = (d: number, sigma: number) => Math.max(ID.floorTerm, -(d * d) / (2 * sigma * sigma));
@@ -73,16 +77,43 @@ export function score(s: Sighting, c: Candidate, mem: Memory | undefined, now: n
  * Cocokkan semua orang yang terlihat ke pemain, satu orang satu pemain (serakah: pasangan paling
  * yakin dulu). Dengan begitu "orang kiri pasti Budi" membantu menebak "orang kanan berarti Cici".
  */
-export function assign(sightings: Sighting[], cands: Candidate[], memory: Map<string, Memory>, now: number): Map<number, Identity> {
+export function assign(
+  sightings: Sighting[],
+  cands: Candidate[],
+  memory: Map<string, Memory>,
+  now: number,
+  /** Warna baju pemilik HP ini. Ia tidak mungkin jadi lawannya sendiri (mis. HP dipinjam untuk menembak pemiliknya). */
+  selfSig: ColorSig | null = null,
+): Map<number, Identity> {
   const out = new Map<number, Identity>();
   if (!sightings.length) return out;
   if (cands.length === 0) {
     for (const s of sightings) out.set(s.key, { kind: 'none' });
     return out;
   }
+  // Orang yang warnanya jelas lebih mirip pemilik HP daripada lawan mana pun: bukan target.
+  const looksLikeSelf = (s: Sighting) => {
+    if (!s.seen || !selfSig) return false;
+    const mine = sigDistance(s.seen, selfSig);
+    const theirs = Math.min(...cands.map((c) => (c.sig ? sigDistance(s.seen!, c.sig) : Infinity)));
+    return gauss(mine, ID.colorSigma) - gauss(theirs, ID.colorSigma) >= ID.sureMargin;
+  };
+  const rest = sightings.filter((s) => {
+    if (!looksLikeSelf(s)) return true;
+    out.set(s.key, { kind: 'none' });
+    return false;
+  });
+  sightings = rest;
+  if (!sightings.length) return out;
   if (cands.length === 1) {
-    // satu lawan: siapa pun yang terlihat pasti dia
-    for (const s of sightings) out.set(s.key, { kind: 'match', id: cands[0].id, margin: Infinity });
+    // Satu lawan: orang yang terlihat dianggap dia, kecuali warnanya jelas lain dan kompas tidak membela.
+    const c = cands[0];
+    for (const s of sightings) {
+      const sc = score(s, c, memory.get(c.id), now);
+      const wrongColor = !!(s.seen && c.sig && sigDistance(s.seen, c.sig) > ID.soloMaxColor);
+      const facingOk = s.bearing !== null && c.heading !== null && sc.facing >= ID.facingConfirm;
+      out.set(s.key, wrongColor && !facingOk ? { kind: 'none' } : { kind: 'match', id: c.id, margin: Infinity });
+    }
     return out;
   }
   const table = sightings.map((s) => cands.map((c) => score(s, c, memory.get(c.id), now).total));

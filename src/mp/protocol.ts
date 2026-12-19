@@ -3,7 +3,7 @@
 import type { WeaponClass } from '../data/balance';
 import type { ColorSig } from './color-sig';
 
-export const PROTOCOL_VERSION = 2; // 2: arah kompas
+export const PROTOCOL_VERSION = 3; // 2: arah kompas, 3: pesan pertandingan ringkas (wire.ts)
 export const MAX_PLAYERS = 6;
 
 export interface LobbyPlayer {
@@ -70,9 +70,7 @@ export type HostMsg =
   | { t: 'welcome'; you: string }
   | { t: 'reject'; reason: RejectReason }
   | { t: 'lobby'; players: LobbyPlayer[]; config: MatchConfig }
-  | { t: 'start'; config: MatchConfig; names: Record<string, string> }
-  | { t: 'state'; s: MatchSnap }
-  | { t: 'events'; e: MatchEvent[] }
+  | { t: 'start'; config: MatchConfig; names: Record<string, string>; roster: string[] }
   | { t: 'end'; standings: Standing[] }
   | { t: 'pong' };
 

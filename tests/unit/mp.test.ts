@@ -4,7 +4,7 @@ import { labToHex, matchSignature, rgbToLab, signatureFromPixels, similarPairs, 
 import { newRoomCode, normalizeRoomCode } from '../../src/mp/room-code';
 import { cleanName, parseClientMsg } from '../../src/mp/protocol';
 import { MpSession } from '../../src/mp/session';
-import { TransportFailure, type Transport, type TransportFactory } from '../../src/mp/transport';
+
 import { PLAYER } from '../../src/data/balance';
 
 const cfg = { tagsToWin: 2, durationMs: 60_000 };
@@ -154,52 +154,7 @@ describe('kode room dan validasi pesan', () => {
   });
 });
 
-// ---------------------------------------------------------------- sesi lewat transport di memori
-function memoryNet() {
-  const rooms = new Map<string, { host: Mem; clients: Map<string, Mem> }>();
-  let n = 0;
-  class Mem implements Transport {
-    msg: (from: string, m: unknown) => void = () => {};
-    peer: (id: string, j: boolean) => void = () => {};
-    closeCb: (r: string) => void = () => {};
-    constructor(readonly selfId: string, readonly isHost: boolean, readonly code: string) {}
-    send(to: string, m: unknown) {
-      const r = rooms.get(this.code)!;
-      const copy = JSON.parse(JSON.stringify(m));
-      queueMicrotask(() => {
-        if (!this.isHost) r.host.msg(this.selfId, copy);
-        else if (to === '*') r.clients.forEach((c) => c.msg(this.selfId, copy));
-        else r.clients.get(to)?.msg(this.selfId, copy);
-      });
-    }
-    onMessage(cb: (from: string, m: unknown) => void) { this.msg = cb; }
-    onPeer(cb: (id: string, j: boolean) => void) { this.peer = cb; }
-    onClose(cb: (r: string) => void) { this.closeCb = cb; }
-    close() {
-      const r = rooms.get(this.code);
-      if (!r) return;
-      if (this.isHost) { rooms.delete(this.code); r.clients.forEach((c) => c.closeCb('host-left')); }
-      else { r.clients.delete(this.selfId); r.host.peer(this.selfId, false); }
-    }
-  }
-  const f: TransportFactory = {
-    async host(code) {
-      if (rooms.has(code)) throw new TransportFailure('taken');
-      const h = new Mem(`h${n++}`, true, code);
-      rooms.set(code, { host: h, clients: new Map() });
-      return h;
-    },
-    async join(code) {
-      const r = rooms.get(code);
-      if (!r) throw new TransportFailure('not-found');
-      const c = new Mem(`c${n++}`, false, code);
-      r.clients.set(c.selfId, c);
-      r.host.peer(c.selfId, true);
-      return c;
-    },
-  };
-  return f;
-}
+import { memoryNet } from './memory-net';
 
 const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 
