@@ -37,6 +37,7 @@ body[data-cam='off'] { background: radial-gradient(ellipse at 50% 40%, var(--c-s
   text-shadow: var(--glow-md) rgb(var(--c-accent-rgb) / .55);
   overflow-wrap: anywhere;
 }
+.title .logo { display: block; width: min(var(--size-logo), 80vw); height: auto; margin-inline: auto; }
 .subtitle { margin: 0; text-align: center; color: var(--c-text-muted); font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: var(--fw-xl); text-transform: uppercase; letter-spacing: .04em; overflow-wrap: anywhere; }
 .p { margin: 0; color: var(--c-text-muted); font-size: var(--fs-base); line-height: var(--lh-base); }

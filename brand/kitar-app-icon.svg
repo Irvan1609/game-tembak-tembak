@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="KITAR">
+  <title>KITAR</title>
+  <defs><radialGradient id="bg" cx="50%" cy="42%" r="70%">
+    <stop offset="0" stop-color="#22162e"/><stop offset="1" stop-color="#0a0610"/></radialGradient><filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="2.6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter></defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g transform="translate(152 152) scale(7.2)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M83.55 32.16 A38 38 0 1 1 44.71 12.37 M43.32 2.47 L56.3 10.74 L46.1 22.27" stroke="#ff7ad2" stroke-width="8" filter="url(#glow)"/>
+    <path d="M83.55 32.16 A38 38 0 1 1 44.71 12.37 M43.32 2.47 L56.3 10.74 L46.1 22.27" stroke="#ffe3f5" stroke-width="3.04"/>
+  </g><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 30 V70 M64 30 L42 52 M48 46 L64 70" stroke="#ff7ad2" stroke-width="8" filter="url(#glow)"/>
+    <path d="M38 30 V70 M64 30 L42 52 M48 46 L64 70" stroke="#ffe3f5" stroke-width="3.04"/>
+  </g></g>
+</svg>

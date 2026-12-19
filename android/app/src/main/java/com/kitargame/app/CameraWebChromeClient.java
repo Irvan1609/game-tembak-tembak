@@ -1,4 +1,4 @@
-package com.example.tembaktembak;
+package com.kitargame.app;
 
 import android.util.Log;
 import android.webkit.PermissionRequest;

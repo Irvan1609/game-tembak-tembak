@@ -1,14 +1,13 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// appId dan appName masih sementara: diganti setelah /replica-brand.
+// Nama dan id paket dari /replica-brand (replica/brand.md). appId tidak bisa diganti setelah terbit di Play.
 const config: CapacitorConfig = {
-  appId: 'com.example.tembaktembak',
-  appName: 'Tembak Tembak',
+  appId: 'com.kitargame.app',
+  appName: 'KITAR',
   webDir: 'dist',
   android: {
     allowMixedContent: false,
-    // WebView debug hanya di build debug (chrome://inspect)
-    webContentsDebuggingEnabled: true,
+    // webContentsDebuggingEnabled tidak diisi: Capacitor menyalakannya hanya di build debug (chrome://inspect).
   },
 };
 

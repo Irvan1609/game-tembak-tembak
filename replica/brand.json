@@ -1,0 +1,35 @@
+{
+  "name": "KITAR",
+  "app_id": "com.kitargame.app",
+  "avoid": [
+    "Light Wars",
+    "LightWars",
+    "Sunbird Creative",
+    "lasertag.lightwars",
+    "L-Bucks",
+    "Shaka Pass",
+    "Viper",
+    "Hornet",
+    "Havoc",
+    "Striker",
+    "Warden",
+    "Hydra",
+    "Tembak Tembak",
+    "tembaktembak"
+  ],
+  "domains": [
+    "lightwarsar.com"
+  ],
+  "colors": [
+    "#52c3d4",
+    "#0f1d33",
+    "#2f60ef",
+    "#182c4b",
+    "#253b59",
+    "#19e6ff"
+  ],
+  "notes": {
+    "colors": "teal, navy dan biru dari beranda situs asli (diukur 2026-12-19), plus cyan lama kita yang sekeluarga dengan teal mereka",
+    "avoid": "Tembak Tembak dan tembaktembak = nama sementara kita. Nama drone/power-up asli yang berupa kata umum (Scout, PATCH, SHOCK) tidak dimasukkan karena muncul wajar di kode; dicek manual."
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432" role="img" aria-label="KITAR">
+  <title>KITAR</title>
+  <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="2.4" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter></defs>
+  <g transform="translate(91 91) scale(2.5)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M83.55 32.16 A38 38 0 1 1 44.71 12.37 M43.32 2.47 L56.3 10.74 L46.1 22.27" stroke="#ff7ad2" stroke-width="8" filter="url(#glow)"/>
+    <path d="M83.55 32.16 A38 38 0 1 1 44.71 12.37 M43.32 2.47 L56.3 10.74 L46.1 22.27" stroke="#ffe3f5" stroke-width="3.04"/>
+  </g><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 30 V70 M64 30 L42 52 M48 46 L64 70" stroke="#ff7ad2" stroke-width="8" filter="url(#glow)"/>
+    <path d="M38 30 V70 M64 30 L42 52 M48 46 L64 70" stroke="#ffe3f5" stroke-width="3.04"/>
+  </g></g>
+</svg>

@@ -15,7 +15,7 @@ export interface SaveV1 {
   tutorialSeen: boolean;
 }
 
-const KEY = 'tembak-tembak/save';
+const KEY = 'kitar/save';
 export const DEFAULT_SETTINGS: Settings = { sfxVolume: 0.8, sensitivity: 1, haptics: true, leftHanded: false, cameraEnabled: true };
 const fresh = (): SaveV1 => ({ version: 1, settings: { ...DEFAULT_SETTINGS }, bestScores: [], tutorialSeen: false });
 

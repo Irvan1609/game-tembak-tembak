@@ -1,10 +1,10 @@
-# game-tembak-tembak
+<p align="center"><img src="brand/kitar-logo-dark.svg" alt="KITAR" width="420"></p>
+
+# KITAR
 
 Game tembak AR untuk HP: kamera belakang jadi arena, putar badan untuk membidik drone di sekelilingmu.
 Mode Solo dengan gelombang drone dan boss, tiga senjata (Pistol, SMG, Peluncur Roket).
 Web (Vite + TypeScript + Three.js), dibungkus Capacitor menjadi APK Android.
-
-Nama game masih sementara.
 
 ## Jalankan di browser HP
 
@@ -20,7 +20,35 @@ Tanpa sertifikat: colok HP lewat USB, jalankan `adb reverse tcp:5173 tcp:5173`, 
 
 Di desktop: seret mouse untuk melihat sekeliling, Spasi = tembak, 1/2/3 = senjata, R = isi ulang, A = bidik, Esc = jeda.
 
-## Bangun APK Android
+## APK dari GitHub Actions
+
+Workflow `.github/workflows/build-apk.yml` membangun APK setiap kali ada push atau pull request.
+Buka tab **Actions** → run terbaru → unduh artifact **kitar-debug-apk** (berisi file .apk).
+Bisa juga dijalankan manual: **Actions → Build APK → Run workflow**.
+
+Untuk rilis, push tag versi:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+Run untuk tag membuat APK dan AAB rilis. Kalau secret tanda tangan sudah diisi, hasilnya ditandatangani dan
+dilampirkan ke GitHub Release. Secret-nya (Settings → Secrets and variables → Actions):
+
+| secret | isi |
+| --- | --- |
+| `KITAR_KEYSTORE_BASE64` | file keystore dalam base64 (`base64 -w0 kitar.jks`) |
+| `KITAR_KEYSTORE_PASSWORD` | kata sandi keystore |
+| `KITAR_KEY_ALIAS` | alias kunci |
+| `KITAR_KEY_PASSWORD` | kata sandi kunci |
+
+Membuat keystore (sekali saja, simpan baik-baik; kehilangan file ini berarti tidak bisa memperbarui aplikasi di Play):
+
+```bash
+keytool -genkeypair -v -keystore kitar.jks -alias kitar -keyalg RSA -keysize 2048 -validity 10000
+```
+
+## Bangun APK Android di komputer sendiri
 
 Butuh Node 24 (untuk Capacitor CLI 9), JDK 21, dan Android SDK (platform 37).
 
@@ -46,5 +74,6 @@ npx vitest run
 - `src/render/`: model drone prosedural, efek ledakan
 - `src/ui/`, `src/fx/`, `src/audio/`: HUD, kilatan tembakan, efek suara sintetis
 - `android/`: proyek Capacitor; izin kamera di `AndroidManifest.xml`, `CameraWebChromeClient.java`
-- `replica/`: dokumen perencanaan (recon, arsitektur, desain, log build)
+- `brand/`: logo dan ikon KITAR (SVG). `node scripts/build-brand.mjs` lalu `node scripts/render-brand.cjs` membuat ulang SVG, PNG ikon Android, splash, favicon dan gambar sosial
+- `replica/`: dokumen perencanaan (recon, arsitektur, desain, brand, log build)
 - `design.html`: galeri sistem desain HUD

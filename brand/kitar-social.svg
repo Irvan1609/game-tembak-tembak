@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="KITAR — game tembak AR">
+  <title>KITAR — game tembak AR</title>
+  <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="2.2" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter><filter id="glowW" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="3" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+    <radialGradient id="bg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#22162e"/><stop offset="1" stop-color="#0a0610"/></radialGradient></defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g opacity="0.35" fill="none" stroke="#ff2e63" stroke-width="2">
+    <circle cx="600" cy="300" r="250" stroke-dasharray="4 14"/>
+  </g>
+  <g transform="translate(206 160) scale(2.3)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M83.55 32.16 A38 38 0 1 1 44.71 12.37 M43.46 3.46 L54.51 10.99 L45.96 21.28" stroke="#ff7ad2" stroke-width="7" filter="url(#glow)"/>
+    <path d="M83.55 32.16 A38 38 0 1 1 44.71 12.37 M43.46 3.46 L54.51 10.99 L45.96 21.28" stroke="#ffe3f5" stroke-width="2.66"/>
+  </g><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M39 31 V69 M63 31 L43 52 M49 46 L63 69" stroke="#ff7ad2" stroke-width="7" filter="url(#glow)"/>
+    <path d="M39 31 V69 M63 31 L43 52 M49 46 L63 69" stroke="#ffe3f5" stroke-width="2.66"/>
+  </g></g>
+  <g transform="translate(466 200) scale(1.5)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 0 V100 M58 0 L6 58 M22 40 L58 100 M84 0 V100 M110 0 H174 M142 0 V100 M200 100 L233 0 L266 100 M213 62 H253 M292 100 V0 H326 A25 25 0 0 1 326 50 H292 M322 50 L352 100" stroke="#ff7ad2" stroke-width="11" filter="url(#glowW)"/>
+    <path d="M0 0 V100 M58 0 L6 58 M22 40 L58 100 M84 0 V100 M110 0 H174 M142 0 V100 M200 100 L233 0 L266 100 M213 62 H253 M292 100 V0 H326 A25 25 0 0 1 326 50 H292 M322 50 L352 100" stroke="#ffe3f5" stroke-width="4.18"/>
+  </g></g>
+  <text x="600" y="520" text-anchor="middle" font-family="Rajdhani, 'Arial Narrow', sans-serif" font-weight="700" font-size="40" letter-spacing="6" fill="#fff4fb">PUTAR BADAN. HALAU DRONE.</text>
+</svg>

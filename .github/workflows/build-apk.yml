@@ -1,0 +1,139 @@
+# Membangun APK Android KITAR: web (Vite) -> Capacitor sync -> Gradle.
+#
+# - Setiap push / pull request: APK debug, diunggah sebagai artifact "kitar-debug-apk".
+# - Tag v* (mis. v1.0.0): juga APK rilis + AAB. Kalau secret tanda tangan diisi, keduanya
+#   ditandatangani dan dilampirkan ke GitHub Release untuk tag itu.
+# - Bisa dijalankan manual dari tab Actions (workflow_dispatch).
+#
+# Secret opsional untuk rilis bertanda tangan (Settings > Secrets and variables > Actions):
+#   KITAR_KEYSTORE_BASE64    isi file .jks/.keystore dalam base64 (base64 -w0 kitar.jks)
+#   KITAR_KEYSTORE_PASSWORD  kata sandi keystore
+#   KITAR_KEY_ALIAS          alias kunci
+#   KITAR_KEY_PASSWORD       kata sandi kunci
+
+name: Build APK
+
+on:
+  push:
+    branches: [main, master, 'claude/**']
+    tags: ['v*']
+    paths-ignore: ['replica/**', '**.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # hanya dipakai langkah rilis saat push tag
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nomor versi
+        run: |
+          if [ "$IS_TAG" = "true" ]; then v="${GITHUB_REF_NAME#v}"; else v="0.0.${GITHUB_RUN_NUMBER}"; fi
+          echo "VERSION_NAME=$v" >> "$GITHUB_ENV"
+
+      # Capacitor CLI 9 butuh Node 24
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Pasang SDK platform 37
+        run: sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Tes unit
+        run: npx vitest run
+
+      - name: Build web
+        run: npm run build
+
+      - name: Capacitor sync
+        run: npx cap sync android
+
+      - name: Build APK debug
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Ganti nama APK debug
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/kitar-${VERSION_NAME}-debug.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kitar-debug-apk
+          path: out/*-debug.apk
+          if-no-files-found: error
+
+      # ---------- rilis (hanya tag v*) ----------
+      - name: Siapkan keystore
+        id: ks
+        if: env.IS_TAG == 'true'
+        env:
+          KS_B64: ${{ secrets.KITAR_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/kitar.jks"
+            echo "KITAR_KEYSTORE_FILE=$RUNNER_TEMP/kitar.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Secret KITAR_KEYSTORE_BASE64 kosong: APK rilis tidak ditandatangani dan tidak bisa dipasang."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK + AAB rilis
+        if: env.IS_TAG == 'true'
+        working-directory: android
+        env:
+          KITAR_KEYSTORE_PASSWORD: ${{ secrets.KITAR_KEYSTORE_PASSWORD }}
+          KITAR_KEY_ALIAS: ${{ secrets.KITAR_KEY_ALIAS }}
+          KITAR_KEY_PASSWORD: ${{ secrets.KITAR_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+
+      - name: Kumpulkan hasil rilis
+        if: env.IS_TAG == 'true'
+        run: |
+          suffix=$([ "${{ steps.ks.outputs.signed }}" = "true" ] && echo "" || echo "-unsigned")
+          apk=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          cp "$apk" "out/kitar-${VERSION_NAME}${suffix}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/kitar-${VERSION_NAME}${suffix}.aab"
+          rm -f "$RUNNER_TEMP/kitar.jks"
+
+      - uses: actions/upload-artifact@v4
+        if: env.IS_TAG == 'true'
+        with:
+          name: kitar-release
+          path: |
+            out/*.apk
+            out/*.aab
+          if-no-files-found: error
+
+      - name: Lampirkan ke GitHub Release
+        if: env.IS_TAG == 'true' && steps.ks.outputs.signed == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true

@@ -137,7 +137,7 @@ export class Game {
     this.over = false;
     this.paused = false;
     this.lastFrame = performance.now();
-    this.d.hud.banner.show('Bersiap', 'Putar badanmu untuk mencari drone', 'info', FIRST_WAVE_DELAY_MS);
+    this.d.hud.banner.show('Bersiap', 'Drone bisa muncul di belakangmu. Terus berputar.', 'info', FIRST_WAVE_DELAY_MS);
     this.intermissionUntil = this.time + FIRST_WAVE_DELAY_MS;
     this.syncWeaponHud();
   }
@@ -322,11 +322,11 @@ export class Game {
     this.waveStart = this.time;
     this.spawnIdx = 0;
     if (this.wave.boss) {
-      this.d.hud.banner.show('Boss datang', `Gelombang ${n}`, 'boss', 2600);
+      this.d.hud.banner.show('Boss mendekat', `Gelombang ${n}`, 'boss', 2600);
       this.d.sfx.play('shieldBreak');
       impact('heavy');
     } else {
-      this.d.hud.banner.show(`Gelombang ${n}`, n === 1 ? 'Tembak drone sebelum mendekat' : '', 'info', 1800);
+      this.d.hud.banner.show(`Gelombang ${n}`, n === 1 ? 'Tembak sebelum mereka terlalu dekat' : '', 'info', 1800);
     }
   }
 
@@ -574,7 +574,7 @@ export class Game {
           this.d.sfx.play('explosion', this.panOf(p));
         }, 180 * (i + 1));
       }
-      this.d.hud.banner.show('Boss hancur', `+${e.def.score} skor`, 'clear', 2200);
+      this.d.hud.banner.show('Boss tumbang', `+${e.def.score} skor`, 'clear', 2200);
     }
     this.removeEnemy(e);
   }

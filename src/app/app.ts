@@ -259,7 +259,7 @@ export class App {
     scr.actions(
       [
         { label: 'Coba lagi', primary: true, onClick: () => void this.askPermissions(scr) },
-        { label: 'Main tanpa kamera', onClick: () => this.go('calibrate') },
+        { label: 'Main tanpa kamera (latar gelap)', onClick: () => this.go('calibrate') },
       ],
       { kind: 'error', title: 'Kamera tidak aktif', body: help },
     );

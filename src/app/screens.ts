@@ -3,7 +3,7 @@
 import type { BestScore, SaveV1, Settings } from '../platform/storage';
 import type { RunStats } from '../game/game';
 
-export const GAME_NAME = 'Tembak Tembak'; // nama sementara sampai /replica-brand
+export const GAME_NAME = 'KITAR'; // nama dari /replica-brand (replica/brand.md)
 
 const el = (html: string) => {
   const t = document.createElement('template');
@@ -25,8 +25,8 @@ export function homeScreen(o: {
   const root = el(`
     <section class="screen" aria-labelledby="t-home">
       <div class="panel panel--plain">
-        <h1 class="title" id="t-home">${esc(GAME_NAME)}</h1>
-        <p class="subtitle">Ruanganmu jadi arena. Putar badan, bidik, tembak drone.</p>
+        <h1 class="title" id="t-home"><img class="logo" src="${import.meta.env.BASE_URL}brand/kitar-logo.svg" alt="${esc(GAME_NAME)}" width="300" height="100" /></h1>
+        <p class="subtitle">Drone datang dari segala arah. Putar badan, halau semuanya.</p>
         ${o.best ? `<p class="best">Skor terbaik <b>${fmt(o.best.score)}</b> · gelombang ${o.best.wave}</p>` : ''}
         <div class="stack warnings"></div>
         <button class="btn btn--primary btn--big" data-a="play" type="button">Main</button>
@@ -50,7 +50,7 @@ export function permissionScreen(o: { onAllow: () => void; onBack: () => void })
   const root = el(`
     <section class="screen" aria-labelledby="t-perm">
       <div class="panel">
-        <h2 class="h2" id="t-perm">Butuh dua izin</h2>
+        <h2 class="h2" id="t-perm">Dua izin, lalu langsung main</h2>
         <p class="p">Kamera belakang menampilkan ruanganmu sebagai arena. Sensor gerak membuat bidikan mengikuti arah HP.
           Gambar kamera tidak disimpan dan tidak dikirim ke mana pun.</p>
         <ul class="check" aria-live="polite">
@@ -142,8 +142,8 @@ export function gameOverScreen(o: { stats: RunStats; record: boolean; onAgain: (
   const root = el(`
     <section class="screen" aria-labelledby="t-over">
       <div class="panel">
-        <h2 class="h2" id="t-over">Kamu tumbang</h2>
-        ${o.record ? '<p class="record">Rekor baru</p>' : ''}
+        <h2 class="h2" id="t-over">Pertahananmu jebol</h2>
+        ${o.record ? '<p class="record">Rekor baru!</p>' : ''}
         <dl class="stats">
           <div class="stat"><dt>Skor</dt><dd>${fmt(s.score)}</dd></div>
           <div class="stat"><dt>Gelombang</dt><dd>${s.wave}</dd></div>
@@ -151,7 +151,7 @@ export function gameOverScreen(o: { stats: RunStats; record: boolean; onAgain: (
           <div class="stat"><dt>Akurasi</dt><dd>${acc}%</dd></div>
         </dl>
         <p class="p" style="text-align:center">Bertahan ${min} menit ${sec} detik</p>
-        <button class="btn btn--primary btn--big" data-a="again" type="button">Main lagi</button>
+        <button class="btn btn--primary btn--big" data-a="again" type="button">Satu ronde lagi</button>
         <button class="btn btn--ghost" data-a="home" type="button">Beranda</button>
       </div>
     </section>`);
