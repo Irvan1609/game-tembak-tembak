@@ -16,7 +16,7 @@ test.describe('F04 main lagi', () => {
     const g = await game(page);
     expect(g.score).toBe(0);
     expect(g.hp).toBe(100);
-    expect(g.weapon).toBe('pistol');
+    expect(g.weapon).toBe('smg'); // senjata utama bawaan
   });
 
   test('F04-H2 jumlah klik dari layar hasil sampai bermain', async ({ page }) => {

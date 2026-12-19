@@ -1,10 +1,19 @@
 // Pesan jaringan mode bareng teman. Topologi bintang: semua klien bicara ke host,
 // host yang memutuskan damage, tag, respawn dan akhir pertandingan.
-import type { WeaponClass } from '../data/balance';
+import { isGearId, isWeaponId, type GearId, type WeaponId } from '../data/balance';
 import type { ColorSig } from './color-sig';
 
-export const PROTOCOL_VERSION = 3; // 2: arah kompas, 3: pesan pertandingan ringkas (wire.ts)
+// 2: arah kompas, 3: pesan pertandingan ringkas (wire.ts), 4: 12 senjata, granat, tim, satu nyawa, senjata setara
+export const PROTOCOL_VERSION = 4;
 export const MAX_PLAYERS = 6;
+
+/** Tim: 0 = Biru, 1 = Jingga. Di mode bebas (FFA) diabaikan. */
+export type Team = 0 | 1;
+export const TEAM_LABEL: Record<Team, string> = { 0: 'Tim Biru', 1: 'Tim Jingga' };
+
+/** Senjata atau granat yang memberi damage antar pemain. */
+export type Arm = WeaponId | 'frag';
+export const isArm = (v: unknown): v is Arm => v === 'frag' || isWeaponId(v);
 
 export interface LobbyPlayer {
   id: string;
@@ -13,11 +22,20 @@ export interface LobbyPlayer {
   ready: boolean; // pendeteksi orang sudah dimuat
   compass: boolean; // HP ini mengirim arah kompas
   host: boolean;
+  team: Team;
 }
+
+export type MatchMode = 'ffa' | 'teams';
 
 export interface MatchConfig {
   tagsToWin: number;
   durationMs: number;
+  /** Bebas (tiap orang sendiri) atau dua tim. */
+  mode: MatchMode;
+  /** Satu nyawa: yang tumbang keluar sampai pertandingan selesai; yang terakhir bertahan menang. */
+  life: boolean;
+  /** Senjata setara: semua memakai senjata dasar, peningkatan dari Gudang senjata tidak berlaku. */
+  even: boolean;
 }
 
 export interface PlayerSnap {
@@ -27,6 +45,8 @@ export interface PlayerSnap {
   tags: number;
   downs: number;
   alive: boolean;
+  /** Satu nyawa: sudah tumbang dan tidak kembali lagi. */
+  out: boolean;
   respawnInMs: number;
   protectedMs: number;
   /** Arah kompas kamera pemain (derajat), null bila tidak ada kompas. */
@@ -43,25 +63,40 @@ export interface MatchSnap {
 }
 
 export type MatchEvent =
-  | { kind: 'hit'; by: string; target: string; dmg: number; weapon: WeaponClass; head: boolean; shieldBroke: boolean }
-  | { kind: 'tag'; by: string; target: string; weapon: WeaponClass }
+  | { kind: 'hit'; by: string; target: string; dmg: number; weapon: Arm; head: boolean; shieldBroke: boolean }
+  | { kind: 'tag'; by: string; target: string; weapon: Arm }
   | { kind: 'respawn'; id: string }
   | { kind: 'go' }
-  | { kind: 'left'; id: string };
+  | { kind: 'left'; id: string }
+  /** Granat dilempar: kilat dan asap terlihat di layar semua orang. */
+  | { kind: 'gear'; by: string; gear: GearId };
 
 export interface Standing {
   id: string;
   name: string;
   tags: number;
   downs: number;
+  team: Team;
+  /** Satu nyawa: masih bertahan saat pertandingan selesai. */
+  survived: boolean;
+}
+
+export interface MatchResult {
+  standings: Standing[];
+  /** Mode tim: tim pemenang (null = seri). */
+  winTeam: Team | null;
+  /** Mode tim: total tag tiap tim. */
+  teamTags: [number, number];
 }
 
 export type ClientMsg =
   | { t: 'hello'; v: number; name: string; sig: ColorSig | null }
   | { t: 'profile'; name: string; sig: ColorSig | null }
   | { t: 'ready'; ready: boolean; compass: boolean }
+  | { t: 'team'; team: Team }
   | { t: 'heading'; h: number | null }
-  | { t: 'hit'; target: string; weapon: WeaponClass; head: boolean }
+  | { t: 'hit'; target: string; weapon: WeaponId; head: boolean }
+  | { t: 'gear'; gear: GearId; target: string | null }
   | { t: 'ping' };
 
 export type RejectReason = 'full' | 'started' | 'version';
@@ -70,12 +105,11 @@ export type HostMsg =
   | { t: 'welcome'; you: string }
   | { t: 'reject'; reason: RejectReason }
   | { t: 'lobby'; players: LobbyPlayer[]; config: MatchConfig }
-  | { t: 'start'; config: MatchConfig; names: Record<string, string>; roster: string[] }
-  | { t: 'end'; standings: Standing[] }
+  | { t: 'start'; config: MatchConfig; names: Record<string, string>; roster: string[]; teams: Team[] }
+  | ({ t: 'end' } & MatchResult)
   | { t: 'pong' };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
-const WEAPON_IDS = new Set(['pistol', 'smg', 'rocket']);
 
 /** Pesan dari jaringan tidak dipercaya: bentuknya dicek sebelum dipakai. */
 export function parseClientMsg(raw: unknown): ClientMsg | null {
@@ -89,13 +123,19 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
       return { t: 'hello', v: raw.v, name: cleanName(raw.name), sig: parseSig(raw.sig) };
     case 'ready':
       return { t: 'ready', ready: raw.ready === true, compass: raw.compass === true };
+    case 'team':
+      if (raw.team !== 0 && raw.team !== 1) return null;
+      return { t: 'team', team: raw.team };
     case 'heading':
       if (raw.h === null) return { t: 'heading', h: null };
       if (typeof raw.h !== 'number' || !Number.isFinite(raw.h)) return null;
       return { t: 'heading', h: ((raw.h % 360) + 360) % 360 };
     case 'hit':
-      if (typeof raw.target !== 'string' || !WEAPON_IDS.has(raw.weapon as string)) return null;
-      return { t: 'hit', target: raw.target, weapon: raw.weapon as WeaponClass, head: raw.head === true };
+      if (typeof raw.target !== 'string' || !isWeaponId(raw.weapon)) return null;
+      return { t: 'hit', target: raw.target, weapon: raw.weapon, head: raw.head === true };
+    case 'gear':
+      if (!isGearId(raw.gear) || (raw.target !== null && typeof raw.target !== 'string')) return null;
+      return { t: 'gear', gear: raw.gear, target: raw.target };
     case 'ping':
       return { t: 'ping' };
   }

@@ -11,11 +11,14 @@ import { sfx } from '../audio/sfx';
 import { Game, type RunStats } from '../game/game';
 import { loadPalette } from '../render/palette';
 import { MpController } from '../mp/controller';
+import { cosmetic, creditsForRun, grantCrates, rankOf } from '../game/progress';
+import type { PowerId } from '../game/defs';
 import {
   calibrateScreen, gameOverScreen, homeScreen, pauseScreen, permissionScreen, scoresScreen, settingsScreen,
 } from './screens';
+import { armoryScreen, lockerScreen } from './armory';
 
-type State = 'home' | 'permission' | 'calibrate' | 'playing' | 'paused' | 'gameover' | 'settings' | 'scores' | 'mp';
+type State = 'home' | 'permission' | 'calibrate' | 'playing' | 'paused' | 'gameover' | 'settings' | 'scores' | 'mp' | 'armory' | 'locker';
 
 export class App {
   private state: State = 'home';
@@ -33,6 +36,8 @@ export class App {
   private settingsReturn: State = 'home';
   private raf = 0;
   private mp: MpController;
+  /** Run berikutnya latihan (dari tombol Latihan di beranda). */
+  private practiceNext = false;
 
   constructor(root: { video: HTMLVideoElement; canvas: HTMLCanvasElement; ui: HTMLElement; hudHost: HTMLElement }) {
     this.camera = new Camera(root.video);
@@ -43,6 +48,7 @@ export class App {
       onFire: (down) => (this.mp.playing ?? this.game)?.setTrigger(down),
       onAim: (on) => (this.mp.playing ?? this.game)?.setAim(on),
       onWeapon: (w) => (this.mp.playing ?? this.game)?.selectWeapon(w),
+      onGear: () => (this.mp.playing ?? this.game)?.throwGear(),
       onPause: () => (this.state === 'mp' ? this.mp.openMenu() : this.pause()),
     });
     this.hud.el.hidden = true;
@@ -61,6 +67,8 @@ export class App {
       openSettings: () => this.openSettings('mp'),
       exit: () => this.go('home'),
       fovDeg: () => this.save.calibration?.fovDeg ?? 65,
+      progress: () => this.save.progress,
+      saveProgress: () => writeSave(this.save),
     });
     this.applySettings();
 
@@ -96,7 +104,7 @@ export class App {
   // ------------------------------------------------------------------ loop
   private loop = (now: number) => {
     this.raf = requestAnimationFrame(this.loop);
-    if (this.game && !['home', 'permission', 'scores', 'mp'].includes(this.state) && !(this.state === 'settings' && this.settingsReturn === 'mp')) this.game.frame(now);
+    if (this.game && !['home', 'permission', 'scores', 'mp', 'armory', 'locker'].includes(this.state) && !(this.state === 'settings' && this.settingsReturn === 'mp')) this.game.frame(now);
   };
 
   private baseFov = () =>
@@ -119,6 +127,7 @@ export class App {
       palette: loadPalette(),
       orientation: (dt) => this.orientation.update(dt),
       baseFov: this.baseFov,
+      loadout: () => this.save.progress.loadout,
       events: { onDead: (s) => this.onDead(s) },
     });
     return this.game;
@@ -146,9 +155,15 @@ export class App {
         this.show(
           homeScreen({
             best: this.save.bestScores[0],
+            credits: this.save.progress.credits,
+            rank: rankOf(this.save.progress.mpWins).label,
+            crates: this.save.progress.crates,
             warnings: this.warnings(),
-            onPlay: () => this.play(),
+            onPlay: () => this.play(false),
+            onPractice: () => this.play(true),
             onMultiplayer: () => this.openMp(),
+            onArmory: () => this.go('armory'),
+            onLocker: () => this.go('locker'),
             onScores: () => this.go('scores'),
             onSettings: () => this.openSettings('home'),
           }),
@@ -156,6 +171,19 @@ export class App {
         break;
       case 'scores':
         this.show(scoresScreen({ scores: this.save.bestScores, onBack: () => this.go('home') }));
+        break;
+      case 'armory':
+        this.show(armoryScreen({ progress: this.save.progress, onChange: () => this.saveProgress(), onBack: () => this.go('home') }));
+        break;
+      case 'locker':
+        this.show(
+          lockerScreen({
+            progress: this.save.progress,
+            onChange: () => this.saveProgress(),
+            onOpened: () => sfx.play('crate'),
+            onBack: () => this.go('home'),
+          }),
+        );
         break;
       case 'permission':
         this.showPermission();
@@ -184,6 +212,8 @@ export class App {
             },
             onSettings: () => this.openSettings('paused'),
             onQuit: () => {
+              // latihan tidak punya kalah: keluar = selesai, tampilkan ringkasannya
+              if (this.game?.practice) return this.game.end();
               this.game?.reset();
               this.go('home');
             },
@@ -231,7 +261,8 @@ export class App {
     this.mp.open();
   }
 
-  private play() {
+  private play(practice: boolean) {
+    this.practiceNext = practice;
     if (this.permsAsked) this.go('calibrate');
     else this.go('permission');
   }
@@ -309,7 +340,7 @@ export class App {
   /** recalibrate=false: arah depan dari run sebelumnya dipertahankan (Main lagi). */
   private startRun(recalibrate = true) {
     const g = this.ensureGame();
-    g.reset();
+    g.reset(this.practiceNext);
     if (recalibrate) this.orientation.calibrate();
     this.go('playing');
     g.start();
@@ -332,13 +363,20 @@ export class App {
   }
 
   private onDead(s: RunStats) {
-    const record = addScore(this.save, {
-      score: s.score,
-      wave: s.wave,
-      kills: s.kills,
-      accuracy: s.shots ? s.hits / s.shots : 0,
-      at: new Date().toISOString(),
-    });
+    const record = s.practice
+      ? false
+      : addScore(this.save, {
+          score: s.score,
+          wave: s.wave,
+          kills: s.kills,
+          accuracy: s.shots ? s.hits / s.shots : 0,
+          at: new Date().toISOString(),
+        });
+    const p = this.save.progress;
+    const credits = creditsForRun(s);
+    p.credits += credits;
+    // peti: dari power-up Peti Suplai, plus satu tiap 2 boss tumbang (dengan batas harian)
+    const crates = s.practice ? 0 : grantCrates(p, s.crates + Math.floor(s.bosses / 2));
     writeSave(this.save);
     void keepAwake(false);
     // beri waktu ledakan terakhir terlihat
@@ -348,6 +386,8 @@ export class App {
         gameOverScreen({
           stats: s,
           record,
+          credits,
+          crates,
           onAgain: () => this.startRun(false),
           onHome: () => this.go('home'),
         }),
@@ -361,6 +401,24 @@ export class App {
     setHapticsEnabled(st.haptics);
     this.hud.setHand(st.leftHanded ? 'left' : 'right');
     this.orientation.sensitivity = st.sensitivity;
+    document.documentElement.toggleAttribute('data-soft-flash', st.softFlash);
+    this.flash.soft = st.softFlash;
+    this.applyCosmetics();
+  }
+
+  private saveProgress() {
+    writeSave(this.save);
+    this.applyCosmetics();
+  }
+
+  /** Warna jejak peluru dan bidikan dari loker (token warna, tidak ada warna mentah). */
+  private applyCosmetics() {
+    const p = this.save.progress;
+    const root = document.documentElement;
+    const ret = cosmetic(p.reticle), tr = cosmetic(p.tracer);
+    root.style.setProperty('--c-reticle', `var(--c-${ret?.token ?? 'accent'})`);
+    const hex = getComputedStyle(root).getPropertyValue(`--c-${tr?.token ?? 'accent'}`).trim();
+    this.flash.tracer = tr && tr.id !== 'tracer-neon' && hex ? hex : null;
   }
 
   // ------------------------------------------------------------------ keyboard (desktop)
@@ -377,13 +435,18 @@ export class App {
     }
     if (this.state !== 'playing' || !this.game || e.repeat) return;
     const g = this.game;
+    if (g.isChoosing) {
+      // pilihan power-up: tombol 1-3
+      const pick = g.offeredPowers[Number(e.key) - 1] as PowerId | undefined;
+      if (pick) g.pickPower(pick);
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       g.setTrigger(true);
       this.hud.fire.el.setAttribute('data-pressed', '');
-    } else if (e.key === '1') g.selectWeapon('pistol');
-    else if (e.key === '2') g.selectWeapon('smg');
-    else if (e.key === '3') g.selectWeapon('rocket');
+    } else if (e.key === '1' || e.key === '2') g.selectSlot(Number(e.key));
+    else if (e.key === 'g' || e.key === 'G') g.throwGear();
     else if (e.key === 'q' || e.key === 'Q') g.cycleWeapon();
     else if (e.key === 'r' || e.key === 'R') g.reload();
     else if (e.key === 'a' || e.key === 'A' || e.key === 'Shift') {

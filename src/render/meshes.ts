@@ -5,7 +5,7 @@ import {
   IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, SphereGeometry,
   Sprite, SpriteMaterial, TorusGeometry, type Color, type Object3D,
 } from 'three';
-import type { EnemyKind } from '../game/defs';
+import type { BossId, EnemyKind } from '../game/defs';
 import type { Palette } from './palette';
 import { glowBlend } from './blend';
 
@@ -48,10 +48,15 @@ export interface DroneModel {
 const hullMat = (p: Palette) => new MeshStandardMaterial({ color: p.hull, metalness: 0.6, roughness: 0.35 });
 const neonMat = (c: Color) => new MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6, metalness: 0.2, roughness: 0.4 });
 
-export function buildDrone(kind: EnemyKind, p: Palette): DroneModel {
+/** Warna neon tiap boss, dari palet drone (supaya tiap boss mudah dikenali). */
+const BOSS_COLOR: Record<BossId, keyof Palette> = {
+  penjaga: 'boss', hujan: 'shooter', pelontar: 'armored', kembar: 'light', bayangan: 'ambusher', pemecah: 'charger', seruduk: 'boss',
+};
+
+export function buildDrone(kind: EnemyKind, p: Palette, boss?: BossId, tint?: Color): DroneModel {
   const root = new Group();
   const spinners: Object3D[] = [];
-  const color = p[kind];
+  const color = tint ?? (boss ? p[BOSS_COLOR[boss]] : p[kind]);
   const hull = hullMat(p);
   const neon = neonMat(color);
   const eyeMat = new MeshBasicMaterial({ color: p.eye });
@@ -121,6 +126,41 @@ export function buildDrone(kind: EnemyKind, p: Palette): DroneModel {
     eye = new Mesh(new SphereGeometry(0.1, 14, 10), eyeMat);
     eyeOffset = 0.34;
     glowSize = 1.8;
+  } else if (kind === 'charger') {
+    // panah ramping: kerucut ke depan, dua sirip, ekor menyala
+    const body = new Mesh(new CylinderGeometry(0.02, 0.2, 0.62, 6), hull);
+    body.rotation.x = Math.PI / 2;
+    root.add(body);
+    for (const s of [-1, 1]) {
+      const fin = new Mesh(new BoxGeometry(0.42, 0.03, 0.18), neon);
+      fin.position.set(s * 0.18, 0, -0.14);
+      fin.rotation.z = s * 0.25;
+      root.add(fin);
+    }
+    const tail = new Mesh(new TorusGeometry(0.16, 0.025, 6, 18), neon);
+    tail.position.z = -0.3;
+    root.add(tail);
+    spinners.push(tail);
+    eye = new Mesh(new SphereGeometry(0.075, 12, 8), eyeMat);
+    eyeOffset = 0.3;
+    glowSize = 1.2;
+  } else if (kind === 'ambusher') {
+    // cakram pipih dengan dua laras dan cincin luar
+    const body = new Mesh(new CylinderGeometry(0.34, 0.34, 0.12, 16), hull);
+    body.rotation.x = Math.PI / 2;
+    root.add(body);
+    const ring = new Mesh(new TorusGeometry(0.4, 0.028, 6, 32), neon);
+    root.add(ring);
+    spinners.push(ring);
+    for (const s of [-1, 1]) {
+      const barrel = new Mesh(new CylinderGeometry(0.03, 0.035, 0.26, 8), neon);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(s * 0.2, -0.08, 0.16);
+      root.add(barrel);
+    }
+    eye = new Mesh(new SphereGeometry(0.085, 12, 8), eyeMat);
+    eyeOffset = 0.1;
+    glowSize = 1.4;
   } else {
     // boss: dodekahedron besar, tiga cincin orbit, empat menara
     const body = new Mesh(new DodecahedronGeometry(0.95, 0), hull);

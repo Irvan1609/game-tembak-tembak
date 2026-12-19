@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Match, PVP, PVP_DAMAGE } from '../../src/mp/match';
+import { DEFAULT_CONFIG, Match, PVP, pvpDamage } from '../../src/mp/match';
 import { labToHex, matchSignature, rgbToLab, signatureFromPixels, similarPairs, sigDistance } from '../../src/mp/color-sig';
 import { newRoomCode, normalizeRoomCode } from '../../src/mp/room-code';
 import { cleanName, parseClientMsg } from '../../src/mp/protocol';
@@ -7,7 +7,7 @@ import { MpSession } from '../../src/mp/session';
 
 import { PLAYER } from '../../src/data/balance';
 
-const cfg = { tagsToWin: 2, durationMs: 60_000 };
+const cfg = { ...DEFAULT_CONFIG, tagsToWin: 2, durationMs: 60_000 };
 const two = () => new Match([{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Budi' }], cfg, 0);
 const go = (m: Match) => { m.tick(PVP.countdownMs); return PVP.countdownMs + PVP.spawnProtectMs; };
 
@@ -24,7 +24,7 @@ describe('Match', () => {
   it('perisai menyerap dulu, lalu darah; tag saat darah habis', () => {
     const m = two();
     let t = go(m);
-    const per = PVP_DAMAGE.rocket.body;
+    const per = pvpDamage('rocket', false);
     let ev = m.applyHit('a', 'b', 'rocket', false, t)!;
     expect(ev[0]).toMatchObject({ kind: 'hit', dmg: per, shieldBroke: true });
     const b = m.players.get('b')!;
@@ -67,7 +67,7 @@ describe('Match', () => {
     const m = two();
     const t = go(m);
     const ev = m.applyHit('a', 'b', 'pistol', true, t)!;
-    expect(ev[0]).toMatchObject({ dmg: PVP_DAMAGE.pistol.head, head: true });
+    expect(ev[0]).toMatchObject({ dmg: pvpDamage('pistol', true), head: true });
   });
 
   it('selesai saat target tag tercapai, waktu habis, atau tinggal satu pemain', () => {
@@ -97,7 +97,7 @@ describe('Match', () => {
     let t = go(m);
     m.applyHit('a', 'b', 'pistol', false, t);
     const b = m.players.get('b')!;
-    expect(b.shield).toBe(PLAYER.maxShield - PVP_DAMAGE.pistol.body);
+    expect(b.shield).toBe(PLAYER.maxShield - pvpDamage('pistol', false));
     for (t += 100; t < 3000 + PVP.countdownMs + PVP.spawnProtectMs + PLAYER.shieldRegenDelayMs + 3000; t += 100) m.tick(t);
     expect(b.shield).toBe(PLAYER.maxShield);
   });
@@ -181,7 +181,7 @@ describe('MpSession', () => {
     expect(host.canStart()).toBe(true);
     expect(host.start()).toBe(true);
     await flush();
-    expect(cliStart).toHaveBeenCalledWith({ tagsToWin: 1, durationMs: 300_000 }, { [host.selfId]: 'Ana', [cli.selfId]: 'Budi' });
+    expect(cliStart).toHaveBeenCalledWith({ ...DEFAULT_CONFIG, tagsToWin: 1 }, { [host.selfId]: 'Ana', [cli.selfId]: 'Budi' }, { [host.selfId]: 0, [cli.selfId]: 1 });
 
     // hitung mundur + perlindungan spawn
     await vi.advanceTimersByTimeAsync(PVP.countdownMs + PVP.spawnProtectMs + 200);
@@ -193,7 +193,7 @@ describe('MpSession', () => {
     expect(kinds).toContain('go');
     expect(kinds).toContain('tag');
     expect(hostEnd).toHaveBeenCalled();
-    expect(hostEnd.mock.lastCall![0][0]).toMatchObject({ name: 'Budi', tags: 1 });
+    expect(hostEnd.mock.lastCall![0].standings[0]).toMatchObject({ name: 'Budi', tags: 1 });
     expect(cliState).toHaveBeenCalled();
     host.leave();
     cli.leave();

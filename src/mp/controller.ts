@@ -4,7 +4,10 @@ import type { Hud } from '../ui/hud';
 import type { MuzzleFlash } from '../fx/muzzle-flash';
 import type { sfx as Sfx } from '../audio/sfx';
 import { keepAwake } from '../platform/lifecycle';
-import { cleanName, parseSig, type LobbyPlayer, type MatchConfig } from './protocol';
+import { cleanName, parseSig, type LobbyPlayer, type MatchConfig, type MatchResult, type Team } from './protocol';
+import { DEFAULT_CONFIG } from './match';
+import { EVEN_LOADOUT, type Loadout } from '../data/balance';
+import { creditsForMatch, grantCrates, type Progress } from '../game/progress';
 import { signatureFromPixels, type ColorSig } from './color-sig';
 import { MpSession, type Profile, type SessionEvents } from './session';
 import { localTransport, TransportFailure, type TransportFactory } from './transport';
@@ -29,6 +32,9 @@ export interface MpDeps {
   exit: () => void;
   /** FOV sisi panjang kamera dari pengaturan, untuk menghitung arah orang di gambar. */
   fovDeg: () => number;
+  /** Progres lokal (senjata, kredit, peti); disimpan lagi setelah pertandingan. */
+  progress: () => Progress;
+  saveProgress: () => void;
 }
 
 type View = 'menu' | 'scan' | 'lobby' | 'playing' | 'menu-overlay' | 'result';
@@ -58,7 +64,10 @@ export class MpController {
   private detector: Detector | null = null;
   private view: View = 'menu';
   private lobby: ReturnType<typeof lobbyScreen> | null = null;
-  private lobbyData: { players: LobbyPlayer[]; config: MatchConfig } = { players: [], config: { tagsToWin: 10, durationMs: 300_000 } };
+  private lobbyData: { players: LobbyPlayer[]; config: MatchConfig } = { players: [], config: { ...DEFAULT_CONFIG } };
+  /** Aturan dan tim pertandingan yang sedang berjalan (dari pesan mulai host). */
+  private matchConfig: MatchConfig = { ...DEFAULT_CONFIG };
+  private teams: Record<string, Team> = {};
   private names: Record<string, string> = {};
   private scanStream: MediaStream | null = null;
   private preparing = false;
@@ -186,6 +195,7 @@ export class MpController {
       code: s.code,
       isHost: s.role === 'host',
       onConfig: (c) => s.setConfig(c),
+      onTeam: (t) => s.setTeam(t),
       onStart: () => s.start(),
       onRetry: () => void this.prepare(),
       onLeave: () => this.leave(),
@@ -243,22 +253,27 @@ export class MpController {
       this.lobbyData = { players, config };
       this.renderLobby();
     },
-    start: (_config, names) => {
+    start: (config, names, teams) => {
       this.names = names;
+      this.matchConfig = config;
+      this.teams = teams;
       this.startMatch();
     },
     state: (s) => this.pvp?.setState(s),
     events: (e) => this.pvp?.onEvents(e),
-    end: (standings) => {
+    end: (result) => {
       const stats = this.pvp?.stats ?? { shots: 0, hits: 0 };
       this.pvp?.stop();
       this.d.hud.el.hidden = true;
       void keepAwake(false);
       this.view = 'result';
       this.setState('mp');
-      this.d.sfx.play(standings[0]?.id === this.session?.selfId ? 'kill' : 'ui');
+      const reward = this.reward(result);
+      this.d.sfx.play(reward.won ? 'kill' : 'ui');
       this.lastResult = mpResultScreen({
-        standings,
+        result,
+        config: this.matchConfig,
+        reward,
         selfId: this.session?.selfId ?? '',
         stats,
         onLobby: () => this.enterLobbyAgain(),
@@ -280,6 +295,23 @@ export class MpController {
       this.open({ kind: 'error', title, body });
     },
   };
+
+  /** Hadiah pertandingan: kredit, peti suplai, catatan menang untuk pangkat. */
+  private reward(r: MatchResult) {
+    const self = this.session?.selfId ?? '';
+    const me = r.standings.find((s) => s.id === self);
+    const teamMode = this.matchConfig.mode === 'teams';
+    const won = !!me && (teamMode ? r.winTeam !== null && r.winTeam === me.team : r.standings[0]?.id === self);
+    const credits = me ? creditsForMatch(me.tags, won) : 0;
+    const p = this.d.progress();
+    const before = p.crates;
+    p.mpMatches++;
+    if (won) p.mpWins++;
+    p.credits += credits;
+    grantCrates(p, 1);
+    this.d.saveProgress();
+    return { won, credits, crates: p.crates - before };
+  }
 
   private enterLobbyAgain() {
     this.view = 'lobby';
@@ -303,6 +335,10 @@ export class MpController {
       players: () => this.lobbyData.players,
       names: () => this.names,
       reportHit: (t, w, h) => this.session?.reportHit(t, w, h),
+      reportGear: (g, t) => this.session?.throwGear(g, t),
+      loadout: (): Loadout => (this.matchConfig.even ? EVEN_LOADOUT : this.d.progress().loadout),
+      config: () => this.matchConfig,
+      teams: () => this.teams,
       heading: () => this.compass.heading,
       sendHeading: (h) => this.session?.setHeading(h),
       fovDeg: this.d.fovDeg,
@@ -366,9 +402,9 @@ export class MpController {
       return;
     }
     if (!down || e.repeat) return;
-    if (e.key === '1') g.selectWeapon('pistol');
-    else if (e.key === '2') g.selectWeapon('smg');
-    else if (e.key === '3') g.selectWeapon('rocket');
+    if (e.key === '1') g.selectSlot(0);
+    else if (e.key === '2') g.selectSlot(1);
+    else if (e.key === 'g' || e.key === 'G') g.throwGear();
     else if (e.key === 'q' || e.key === 'Q') g.cycleWeapon();
     else if (e.key === 'r' || e.key === 'R') g.reload();
   }

@@ -1,7 +1,7 @@
 // Layar mode bareng teman: menu (nama, warna baju, buat/gabung room), scan baju, lobby, hasil.
 import { el, esc, on } from '../app/screens';
 import { labToHex, rgbToLab, PRESET_SHIRTS, similarPairs, type ColorSig } from './color-sig';
-import type { LobbyPlayer, MatchConfig, Standing } from './protocol';
+import { TEAM_LABEL, type LobbyPlayer, type MatchConfig, type MatchResult, type Team } from './protocol';
 import { CODE_LENGTH } from './room-code';
 
 const swatch = (sig: ColorSig | null, label = '') =>
@@ -120,6 +120,7 @@ export function lobbyScreen(o: {
   code: string;
   isHost: boolean;
   onConfig: (c: Partial<MatchConfig>) => void;
+  onTeam: (t: Team) => void;
   onStart: () => void;
   onRetry: () => void;
   onLeave: () => void;
@@ -129,11 +130,24 @@ export function lobbyScreen(o: {
       <div class="panel">
         <h2 class="h2" id="t-lobby">Room <span class="code">${esc(o.code)}</span></h2>
         <p class="p">${o.isHost ? 'Bacakan kode ini ke temanmu. Mereka pilih <strong>Main bareng teman</strong> lalu masukkan kodenya.' : 'Kamu sudah masuk. Tunggu host memulai pertandingan.'}</p>
+        <p class="p rules" aria-live="polite"></p>
         <ul class="players" aria-label="Pemain" aria-live="polite"></ul>
+        <div class="row team-pick" hidden>
+          <button class="btn btn--small" data-team="0" type="button">Masuk ${TEAM_LABEL[0]}</button>
+          <button class="btn btn--small" data-team="1" type="button">Masuk ${TEAM_LABEL[1]}</button>
+        </div>
         <div class="stack status" aria-live="polite"></div>
         ${o.isHost ? `
         <div class="row cfg">
-          <div class="field"><label for="cfg-tags">Menang di</label>
+          <div class="field"><label for="cfg-mode">Mode</label>
+            <select id="cfg-mode" class="input"><option value="ffa">Bebas (tiap orang sendiri)</option><option value="teams">Dua tim</option></select></div>
+          <div class="field"><label for="cfg-life">Aturan</label>
+            <select id="cfg-life" class="input"><option value="tags">Kejar tag</option><option value="life">Satu nyawa</option></select></div>
+        </div>
+        <div class="field"><label for="cfg-even">Aturan senjata</label>
+          <select id="cfg-even" class="input"><option value="own">Masing-masing (Gudang senjata)</option><option value="even">Setara (senjata dasar)</option></select></div>
+        <div class="row cfg">
+          <div class="field" data-tags><label for="cfg-tags">Menang di</label>
             <select id="cfg-tags" class="input"><option value="5">5 tag</option><option value="10">10 tag</option><option value="15">15 tag</option><option value="25">25 tag</option></select></div>
           <div class="field"><label for="cfg-min">Batas waktu</label>
             <select id="cfg-min" class="input"><option value="3">3 menit</option><option value="5">5 menit</option><option value="10">10 menit</option></select></div>
@@ -147,15 +161,28 @@ export function lobbyScreen(o: {
     on(root, '[data-a=start]', o.onStart);
     const tags = root.querySelector<HTMLSelectElement>('#cfg-tags')!, min = root.querySelector<HTMLSelectElement>('#cfg-min')!;
     tags.addEventListener('change', () => o.onConfig({ tagsToWin: +tags.value }));
+    const mode = root.querySelector<HTMLSelectElement>('#cfg-mode')!, life = root.querySelector<HTMLSelectElement>('#cfg-life')!;
+    const even = root.querySelector<HTMLSelectElement>('#cfg-even')!;
+    mode.addEventListener('change', () => o.onConfig({ mode: mode.value === 'teams' ? 'teams' : 'ffa' }));
+    life.addEventListener('change', () => o.onConfig({ life: life.value === 'life' }));
+    even.addEventListener('change', () => o.onConfig({ even: even.value === 'even' }));
     min.addEventListener('change', () => o.onConfig({ durationMs: +min.value * 60_000 }));
   }
+  root.querySelectorAll<HTMLButtonElement>('[data-team]').forEach((b) => b.addEventListener('click', () => o.onTeam(+b.dataset.team! as Team)));
   return {
     root,
     set(players: LobbyPlayer[], config: MatchConfig, selfId: string, canStart: boolean) {
+      const teams = config.mode === 'teams';
       const similar = similarPairs(players);
       const ul = root.querySelector('.players')!;
-      ul.innerHTML = players
-        .map((p) => `<li${p.id === selfId ? ' data-self' : ''}>${swatch(p.sig, `baju ${p.name}`)}<span class="pn">${esc(p.name)}${p.id === selfId ? ' (kamu)' : ''}${p.host ? ' · host' : ''}</span>
+      root.querySelector('.rules')!.textContent = rulesText(config);
+      const me = players.find((p) => p.id === selfId);
+      const pick = root.querySelector<HTMLElement>('.team-pick')!;
+      pick.hidden = !teams;
+      pick.querySelectorAll<HTMLButtonElement>('[data-team]').forEach((b) => b.setAttribute('aria-pressed', String(me?.team === +b.dataset.team!)));
+      const sorted = teams ? [...players].sort((a, b) => a.team - b.team) : players;
+      ul.innerHTML = sorted
+        .map((p) => `<li${p.id === selfId ? ' data-self' : ''}${teams ? ` data-team="${p.team}"` : ''}>${swatch(p.sig, `baju ${p.name}`)}<span class="pn">${esc(p.name)}${p.id === selfId ? ' (kamu)' : ''}${p.host ? ' · host' : ''}${teams ? ` · ${TEAM_LABEL[p.team]}` : ''}</span>
           ${p.compass ? '<span class="pc">kompas</span>' : ''}<span class="pr" data-ready="${p.ready}">${p.ready ? 'siap' : 'menyiapkan…'}</span></li>`)
         .join('');
       const warn: string[] = [];
@@ -163,11 +190,16 @@ export function lobbyScreen(o: {
       for (const [a, b] of similar) warn.push(`Baju ${name(a)} dan ${name(b)} terlalu mirip. Salah satu ganti baju lalu scan ulang.`);
       if (players.length > 2) for (const p of players) if (!p.sig) warn.push(`${p.name} belum memilih warna baju.`);
       if (players.length < 2) warn.push('Butuh minimal 2 pemain.');
+      else if (teams && new Set(players.map((p) => p.team)).size < 2) warn.push('Kedua tim harus punya pemain.');
       const st = root.querySelector('.stack.status')!;
       st.querySelectorAll('.notice[data-src=lobby]').forEach((n) => n.remove());
       for (const w of warn) st.append(el(`<div class="notice" data-kind="warn" data-src="lobby">${esc(w)}</div>`));
       if (o.isHost) {
         root.querySelector<HTMLSelectElement>('#cfg-tags')!.value = String(config.tagsToWin);
+        root.querySelector<HTMLSelectElement>('#cfg-mode')!.value = config.mode;
+        root.querySelector<HTMLSelectElement>('#cfg-life')!.value = config.life ? 'life' : 'tags';
+        root.querySelector<HTMLSelectElement>('#cfg-even')!.value = config.even ? 'even' : 'own';
+        root.querySelector<HTMLElement>('[data-tags]')!.hidden = config.life;
         root.querySelector<HTMLSelectElement>('#cfg-min')!.value = String(Math.round(config.durationMs / 60_000));
         root.querySelector<HTMLButtonElement>('[data-a=start]')!.disabled = !canStart;
       }
@@ -188,28 +220,57 @@ export function lobbyScreen(o: {
   };
 }
 
-// ------------------------------------------------------------------ M4 Hasil
+/** Ringkasan aturan untuk semua pemain di lobby. */
+export function rulesText(c: MatchConfig) {
+  const mode = c.mode === 'teams' ? 'Dua tim' : 'Bebas';
+  const rule = c.life ? 'satu nyawa, yang terakhir bertahan menang' : `menang di ${c.tagsToWin} tag`;
+  const arms = c.even ? 'senjata setara' : 'senjata masing-masing';
+  return `${mode} · ${rule} · ${Math.round(c.durationMs / 60_000)} menit · ${arms}`;
+}
+
+// ------------------------------------------------------------------ M4 Hasil (podium tiga besar + klasemen)
 export function mpResultScreen(o: {
-  standings: Standing[];
+  result: MatchResult;
+  config: MatchConfig;
   selfId: string;
   stats: { shots: number; hits: number };
+  reward: { won: boolean; credits: number; crates: number };
   onLobby: () => void;
   onLeave: () => void;
 }) {
-  const win = o.standings[0];
-  const meRank = o.standings.findIndex((s) => s.id === o.selfId) + 1;
-  const title = win && win.id === o.selfId ? 'Kamu juara!' : win ? `${win.name} juara` : 'Pertandingan selesai';
+  const { standings, winTeam, teamTags } = o.result;
+  const teams = o.config.mode === 'teams';
+  const win = standings[0];
+  const me = standings.find((s) => s.id === o.selfId);
+  const meRank = me ? standings.indexOf(me) + 1 : 0;
+  const title = teams
+    ? winTeam === null ? 'Seri' : me && me.team === winTeam ? 'Timmu menang!' : `${TEAM_LABEL[winTeam]} menang`
+    : win && win.id === o.selfId ? 'Kamu juara!' : win ? `${win.name} juara` : 'Pertandingan selesai';
   const acc = o.stats.shots ? Math.round((o.stats.hits / o.stats.shots) * 100) : 0;
+  // podium: juara 2 di kiri, juara 1 di tengah (paling tinggi), juara 3 di kanan
+  const top = standings.slice(0, 3);
+  const podium = [top[1], top[0], top[2]]
+    .map((s) => {
+      if (!s) return '';
+      const place = standings.indexOf(s) + 1;
+      return `<li class="podium__step" data-place="${place}"${s.id === o.selfId ? ' data-self' : ''}${teams ? ` data-team="${s.team}"` : ''}>
+        <span class="podium__name">${esc(s.name)}</span><span class="podium__tags">${s.tags} tag</span>
+        <span class="podium__block" aria-hidden="true">${place}</span><span class="sr-only">juara ${place}</span></li>`;
+    })
+    .join('');
   const root = el(`
     <section class="screen" aria-labelledby="t-res">
       <div class="panel">
         <h2 class="h2" id="t-res">${esc(title)}</h2>
-        ${meRank ? `<p class="p" style="text-align:center">Kamu peringkat <strong>${meRank}</strong> dari ${o.standings.length} · akurasi ${acc}%</p>` : ''}
+        ${teams ? `<p class="p" style="text-align:center">${TEAM_LABEL[0]} ${teamTags[0]} tag · ${TEAM_LABEL[1]} ${teamTags[1]} tag</p>` : ''}
+        <ol class="podium" aria-label="Tiga besar">${podium}</ol>
+        ${meRank ? `<p class="p" style="text-align:center">Kamu peringkat <strong>${meRank}</strong> dari ${standings.length} · akurasi ${acc}%</p>` : ''}
+        <p class="reward">+${o.reward.credits} kredit${o.reward.crates ? ` · +${o.reward.crates} peti suplai` : ''}${o.reward.won ? ' · kemenangan dicatat untuk pangkat' : ''}</p>
         <table class="standings">
           <caption class="sr-only">Klasemen akhir</caption>
-          <thead><tr><th scope="col">#</th><th scope="col">Pemain</th><th scope="col">Tag</th><th scope="col">Tumbang</th></tr></thead>
-          <tbody>${o.standings
-            .map((s, i) => `<tr${s.id === o.selfId ? ' data-self' : ''}><td>${i + 1}</td><th scope="row">${esc(s.name)}</th><td>${s.tags}</td><td>${s.downs}</td></tr>`)
+          <thead><tr><th scope="col">#</th><th scope="col">Pemain</th>${teams ? '<th scope="col">Tim</th>' : ''}<th scope="col">Tag</th><th scope="col">Tumbang</th></tr></thead>
+          <tbody>${standings
+            .map((s, i) => `<tr${s.id === o.selfId ? ' data-self' : ''}><td>${i + 1}</td><th scope="row">${esc(s.name)}</th>${teams ? `<td>${TEAM_LABEL[s.team]}</td>` : ''}<td>${s.tags}</td><td>${s.downs}</td></tr>`)
             .join('')}</tbody>
         </table>
         <button class="btn btn--primary btn--big" data-a="lobby" type="button">Kembali ke room</button>

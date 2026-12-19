@@ -1,6 +1,6 @@
 # Rencana tes: KITAR
 
-Build: 9dc210f  Tanggal: 2026-12-19  Lingkungan: build produksi + `vite preview` (HTTPS lokal),
+Build: cabang `claude/gifted-darwin-jkjd7s` (paket paritas)  Tanggal: 2026-12-19  Lingkungan: build produksi + `vite preview` (HTTPS lokal),
 Chromium dengan kamera palsu (`--use-fake-device-for-media-stream`) dan sensor gerak sintetis
 (event `deviceorientation` dari `e2e/fixtures.ts`). Tidak ada data awal; tiap tes mulai dari penyimpanan kosong.
 
@@ -38,7 +38,7 @@ dan label (`getByRole('button', { name: 'Tembak' })`), bukan kelas CSS.
 | F02-E1 | tepi: drone di belakang | putar 180° | panah tepi terlihat | e2e | lolos |
 | F02-E2 | tepi: pindah tab | `visibilitychange` hidden | otomatis jeda, waktu game berhenti, axe S08 | e2e | lolos |
 | F02-E3 | tepi: sensor bergeser | Jeda → "Jadikan arah ini depan" | arah sekarang jadi depan (yaw ≈ 0) | e2e | lolos |
-| F02-E4 | boss | lompat ke gelombang 5, bot dengan roket | banner "Boss mendekat", bar darah boss, axe S06, "Boss tumbang" + perisai penuh, gelombang 6 | e2e | lolos (setelah BUG-005) |
+| F02-E4 | boss | lompat ke gelombang 5, bot | banner "Boss: <nama>", bar darah boss, axe S06, "Boss tumbang" + perisai penuh, pilih power-up (3 kartu, axe S06b), banner level I, gelombang 6 | e2e | lolos |
 | F02-E5 | akhir run | kalah | layar hasil, "Rekor baru!", skor tersimpan, axe S09 | e2e | lolos |
 | F02-E6 | tepi: lanskap | viewport 844×390 | tombol tembak & senjata tetap di layar, tanpa scroll | e2e | lolos |
 | F02-M1 | manual | 10 menit di HP kelas menengah | tidak panas berlebihan, fps stabil | manual | **belum** |
@@ -48,16 +48,17 @@ dan label (`getByRole('button', { name: 'Tembak' })`), bukan kelas CSS.
 
 | kasus | jenis | langkah | yang diharapkan | auto | hasil |
 | --- | --- | --- | --- | --- | --- |
-| F03-H1 | jalur mulus | ketuk SMG lalu Roket | `aria-pressed` pindah, senjata aktif berganti | e2e | lolos (setelah BUG-003) |
-| F03-E1 | tepi: keyboard | 2, Q, 1, Spasi, R | ganti senjata, isi ulang dimulai | e2e (desktop) | lolos |
+| F03-H1 | jalur mulus | ketuk slot 2 lalu slot 1 | `aria-pressed` pindah, senjata aktif berganti; tombol G granat "sisa 3" | e2e | lolos |
+| F03-E1 | tepi: keyboard | 2, Q, 1, Spasi, R, G | ganti senjata, isi ulang dimulai, granat berkurang | e2e (desktop) | lolos |
 | F03-E2 | tepi: ganti saat isi ulang | tembak, isi ulang pistol, ganti ke SMG | SMG langsung bisa menembak | e2e | lolos |
-| F03-E3 | tepi: roket masih terbang | tembak roket, ganti ke pistol | roket tetap meledak, tanpa error | e2e | lolos |
+| F03-E3 | tepi: roket masih terbang | bawa roket, tembak, ganti ke pistol | roket tetap meledak, tanpa error | e2e | lolos |
+| F03-E4 | shotgun dan burst | bawa Gada + Trisula, tembak masing-masing sekali | satu tembakan tabur; satu ketukan = 3 peluru | e2e | lolos |
 
 ## F04 Main lagi
 
 | kasus | jenis | langkah | yang diharapkan | auto | hasil |
 | --- | --- | --- | --- | --- | --- |
-| F04-H1 | jalur mulus | kalah → "Satu ronde lagi" | izin tidak ditanya ulang; skor 0, darah 100, pistol | e2e | lolos |
+| F04-H1 | jalur mulus | kalah → "Satu ronde lagi" | izin tidak ditanya ulang; skor 0, darah 100, senjata utama | e2e | lolos |
 | F04-H2 | jumlah klik | hitung klik sampai bermain | 1 klik (recon) | e2e | lolos (setelah BUG-004) |
 
 ## F05 Pulihkan izin yang ditolak
@@ -85,7 +86,22 @@ dan label (`getByRole('button', { name: 'Tembak' })`), bukan kelas CSS.
 | SITE-H1 | navigasi | landing → privasi → ketentuan → Main | sampai di beranda game | e2e | lolos |
 | SITE-E1 | keyboard, 1440 px | Tab, buka tanya jawab dengan Enter | tautan lewati-ke-isi, jawaban terbuka, axe | e2e (desktop) | lolos |
 
-## M01–M05 Mode bareng teman (Free For All)
+## P01–P05 Gudang senjata, Loker, Latihan, granat, power-up
+
+Otomatis di `e2e/parity.spec.ts`; aturan murni (harga, peti, batas harian, kredit, boss acak, power-up,
+burst, granat) diuji unit di `tests/unit/parity.test.ts`.
+
+| kasus | langkah | hasil yang diharapkan | otomatis |
+| --- | --- | --- | --- |
+| P01-H1 | beranda → Gudang senjata, kredit 1000 → pilih Slot 2 → Beli Badak → Beli granat asap → Selesai → Main | kredit 300, fokus ke baris kredit, tersimpan, HUD menampilkan "2 Badak Pistol" dan "G Granat asap"; senjata mahal tidak bisa dibeli; axe S12 | ya |
+| P02-H1 | Loker dengan 2 peti → Buka peti 2× → pasang jejak peluru | hasil diumumkan (role status), 0 peti, tombol mati, kosmetik tersimpan; axe S13 | ya |
+| P03-H1 | Latihan → terkena damage besar → Jeda → Keluar | tidak kalah, layar "Latihan selesai", kredit tidak bertambah | ya |
+| P04-H1 | bawa granat kilat, lempar 4× | layar memutih; setelah 3 lemparan "sisa 0" | ya |
+| P04-E1 | Pengaturan → Kurangi kilat terang | atribut `data-soft-flash` di halaman | ya |
+| P05-E1 | boss tumbang, tekan 2 | power-up kedua yang ditawarkan naik ke level 1 | ya (desktop) |
+| P06-M1 | bot melawan ketujuh boss satu per satu (skrip sekali jalan) | semua tumbang, pola khusus terlihat (Bayangan menghilang, Penyeruduk ancang-ancang → menyeruduk), tanpa error | manual (19 Des 2026, lolos) |
+
+## M01–M07 Mode bareng teman (Bebas dan Dua tim)
 
 Otomatis di `e2e/mp.spec.ts`: room lewat BroadcastChannel (`?net=local`, tab-tab dalam satu browser) dan
 pendeteksi orang palsu (`window.__fakePeople`). Logika host (damage, perisai, tag, respawn, laju tembak,
@@ -94,8 +110,8 @@ akhir pertandingan), pencocokan warna baju, kode room, dan validasi pesan jaring
 
 | kasus | langkah | hasil yang diharapkan | otomatis |
 | --- | --- | --- | --- |
-| M01-H1 | buat room → teman gabung pakai kode → keduanya siap → mulai → roket 3× | "Budi juara" / "Kamu juara!", klasemen, kembali ke room, bisa mulai lagi | ya |
-| M01-H2 | tembak teman sekali lalu 3 roket | perisai 50→30, layar tumbang abu-abu + hitung mundur, feed, respawn darah penuh | ya |
+| M01-H1 | buat room → teman gabung pakai kode → keduanya siap → mulai → roket 3× | "Budi juara" / "Kamu juara!", podium tiga besar, klasemen, +kredit +1 peti, kemenangan tercatat, kembali ke room, bisa mulai lagi | ya |
+| M01-H2 | tembak teman sekali lalu 3 roket | perisai 50→30, kartu "Ditumbangkan oleh Ana · Meteor" + hitung mundur, lalu layar tumbang abu-abu, feed, respawn darah penuh | ya |
 | M02-N1 | kode 2 huruf; kode yang tidak ada | "Kode tidak valid"; "Room tidak ditemukan"; tombol aktif lagi | ya |
 | M03-E1 | host keluar dari lobby | teman melihat "Host keluar", kembali ke menu | ya |
 | M03-E2 | teman keluar lewat menu saat bertanding | pertandingan 2 orang selesai, host melihat hasil | ya |
@@ -105,6 +121,10 @@ akhir pertandingan), pencocokan warna baju, kode room, dan validasi pesan jaring
 | M07-U1 | unit: berdua, orang tak berbaju / berbaju sangat beda; HP dipinjam untuk menembak pemiliknya | tidak dihitung kena lawan; warna mirip atau kompas lawan menghadap balik tetap kena | ya (unit) |
 | M08-U1 | unit: 6 pemain 60 detik, satu tembakan SMG per detik | host < 3,5 KB/detik (terukur 2,2); format ringkas bolak-balik sama | ya (unit) |
 | M06-H1 | 3 pemain baju merah semua, kompas palsu: Budi menghadap balik ke Ana, Cici ke samping | label "Budi" di atas bingkai, tembakan mengenai Budi saja, ingatan arah Budi = 0°; saat petunjuk bertentangan muncul "Tidak yakin" dan tidak ada yang kena | ya |
+| M07-H1 | 3 pemain, Dua tim + Satu nyawa; Cici pindah tim lalu kembali; Ana menembak Cici (setim) lalu Budi | rekan setim tidak kena; Budi keluar; "Timmu menang!" untuk Ana dan Cici, "Tim Biru menang" untuk Budi; kemenangan hanya untuk tim pemenang; axe lobby tim + hasil | ya |
+| M07-H2 | granat ledak ke Budi; Budi melempar granat kilat | Budi darah 95 (perisai habis); layar kedua HP memutih; feed "Budi melempar granat kilat" | ya |
+| M07-E1 | host memilih Senjata setara | semua memakai SMG + pistol walau gudang berisi lain | ya |
+| M07-U2 | unit: tim, satu nyawa, granat, senjata setara, format pesan | tembak rekan ditolak; tim menang di target; satu nyawa tidak respawn; jatah granat 3; senjata non-dasar ditolak | ya (unit) |
 | M-E | gabung saat pertandingan berjalan | ditolak "Pertandingan sedang berjalan" | unit |
 | M-E | laporan kena lebih cepat dari laju tembak, ke diri sendiri, ke pemain yang tumbang | ditolak host | unit |
 | M-E | tembakan saat hitung mundur / perlindungan spawn | tidak ada damage | unit |

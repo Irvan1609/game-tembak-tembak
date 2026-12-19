@@ -1,10 +1,13 @@
 // Penyimpanan lokal bervesi. localStorage tersedia di browser dan di WebView Capacitor.
+import { freshProgress, parseProgress, type Progress } from '../game/progress';
 export interface Settings {
   sfxVolume: number;
   sensitivity: number;
   haptics: boolean;
   leftHanded: boolean;
   cameraEnabled: boolean;
+  /** Keamanan: kilat granat dan efek terang diredupkan. */
+  softFlash: boolean;
 }
 export interface BestScore { score: number; wave: number; kills: number; accuracy: number; at: string }
 export interface SaveV1 {
@@ -13,11 +16,13 @@ export interface SaveV1 {
   bestScores: BestScore[];
   calibration?: { fovDeg: number };
   tutorialSeen: boolean;
+  /** Kredit, senjata, peti, kosmetik, pangkat (ditambahkan tanpa menaikkan versi: data lama tetap sah). */
+  progress: Progress;
 }
 
 const KEY = 'kitar/save';
-export const DEFAULT_SETTINGS: Settings = { sfxVolume: 0.8, sensitivity: 1, haptics: true, leftHanded: false, cameraEnabled: true };
-const fresh = (): SaveV1 => ({ version: 1, settings: { ...DEFAULT_SETTINGS }, bestScores: [], tutorialSeen: false });
+export const DEFAULT_SETTINGS: Settings = { sfxVolume: 0.8, sensitivity: 1, haptics: true, leftHanded: false, cameraEnabled: true, softFlash: false };
+const fresh = (): SaveV1 => ({ version: 1, settings: { ...DEFAULT_SETTINGS }, bestScores: [], tutorialSeen: false, progress: freshProgress() });
 
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && v >= lo && v <= hi ? v : d);
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
@@ -34,6 +39,7 @@ export function parseSave(raw: unknown): SaveV1 {
     haptics: bool(st.haptics, true),
     leftHanded: bool(st.leftHanded, false),
     cameraEnabled: bool(st.cameraEnabled, true),
+    softFlash: bool(st.softFlash, false),
   };
   if (Array.isArray(r.bestScores)) {
     s.bestScores = r.bestScores
@@ -44,6 +50,7 @@ export function parseSave(raw: unknown): SaveV1 {
   }
   if (r.calibration && typeof r.calibration.fovDeg === 'number') s.calibration = { fovDeg: num(r.calibration.fovDeg, 30, 100, 60) };
   s.tutorialSeen = bool(r.tutorialSeen, false);
+  s.progress = parseProgress(r.progress);
   return s;
 }
 

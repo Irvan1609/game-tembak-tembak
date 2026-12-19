@@ -3,12 +3,12 @@
 import { Match, DEFAULT_CONFIG } from './match';
 import {
   MAX_PLAYERS, PROTOCOL_VERSION, parseClientMsg, type ClientMsg, type HostMsg, type LobbyPlayer, type MatchConfig,
-  type MatchEvent, type MatchSnap, type RejectReason, type Standing,
+  type MatchEvent, type MatchResult, type MatchSnap, type RejectReason, type Team,
 } from './protocol';
 import { newRoomCode } from './room-code';
 import { TransportFailure, type Transport, type TransportFactory } from './transport';
 import type { ColorSig } from './color-sig';
-import type { WeaponClass } from '../data/balance';
+import type { GearId, WeaponId } from '../data/balance';
 import { SnapDecoder, SnapEncoder, type DeltaMsg } from './wire';
 
 export interface Profile {
@@ -18,10 +18,10 @@ export interface Profile {
 
 export interface SessionEvents {
   lobby(players: LobbyPlayer[], config: MatchConfig): void;
-  start(config: MatchConfig, names: Record<string, string>): void;
+  start(config: MatchConfig, names: Record<string, string>, teams: Record<string, Team>): void;
   state(s: MatchSnap): void;
   events(e: MatchEvent[]): void;
-  end(standings: Standing[]): void;
+  end(result: MatchResult): void;
   closed(reason: 'host-left' | 'network' | 'rejected-full' | 'rejected-started' | 'rejected-version' | 'left'): void;
 }
 
@@ -57,7 +57,7 @@ export class MpSession {
     t.onMessage((from, raw) => (this.role === 'host' ? this.fromClient(from, raw) : this.fromHost(raw as HostMsg)));
     t.onClose((r) => this.finish(r === 'host-left' ? 'host-left' : 'network'));
     if (this.role === 'host') {
-      this.players.set(this.selfId, { id: this.selfId, name: profile.name, sig: profile.sig, ready: false, compass: false, host: true });
+      this.players.set(this.selfId, { id: this.selfId, name: profile.name, sig: profile.sig, ready: false, compass: false, host: true, team: 0 });
       t.onPeer((id, joined) => {
         if (joined) this.lastSeen.set(id, performance.now());
         else this.dropPlayer(id);
@@ -116,21 +116,43 @@ export class MpSession {
     this.lastHeadingAt = now;
     this.toHost({ t: 'heading', h });
   }
-  reportHit(target: string, weapon: WeaponClass, head: boolean) {
+  reportHit(target: string, weapon: WeaponId, head: boolean) {
     this.toHost({ t: 'hit', target, weapon, head });
+  }
+  /** Lempar granat; target = orang di bidikan (hanya dipakai granat ledak). */
+  throwGear(gear: GearId, target: string | null) {
+    this.toHost({ t: 'gear', gear, target });
+  }
+  /** Pindah tim (di lobby, mode tim). */
+  setTeam(team: Team) {
+    this.toHost({ t: 'team', team });
   }
 
   /** Host: ubah aturan pertandingan berikutnya. */
   setConfig(c: Partial<MatchConfig>) {
     if (this.role !== 'host' || this.match) return;
     this.config = { ...this.config, ...c };
+    if (c.mode === 'teams') this.balanceTeams();
     this.broadcastLobby();
   }
 
-  /** Host: bisa mulai bila minimal 2 pemain dan semua sudah siap. */
+  /** Tim yang lebih sedikit anggotanya (pemain baru masuk ke sana). */
+  private smallerTeam(except?: string): Team {
+    const n = [0, 0];
+    for (const p of this.players.values()) if (p.id !== except) n[p.team]++;
+    return n[1] < n[0] ? 1 : 0;
+  }
+  /** Saat mode tim dipilih: kalau semua di satu tim, bagi rata berselang-seling. */
+  private balanceTeams() {
+    const ps = [...this.players.values()];
+    if (ps.length > 1 && ps.every((p) => p.team === ps[0].team)) ps.forEach((p, i) => (p.team = (i % 2) as Team));
+  }
+
+  /** Host: bisa mulai bila minimal 2 pemain, semua sudah siap, dan (mode tim) kedua tim terisi. */
   canStart() {
     const ps = [...this.players.values()];
-    return this.role === 'host' && !this.match && ps.length >= 2 && ps.every((p) => p.ready);
+    const teamsOk = this.config.mode !== 'teams' || new Set(ps.map((p) => p.team)).size === 2;
+    return this.role === 'host' && !this.match && ps.length >= 2 && ps.every((p) => p.ready) && teamsOk;
   }
 
   start() {
@@ -140,7 +162,7 @@ export class MpSession {
     this.lastState = 0;
     const roster = ps.map((p) => p.id);
     this.encoder = new SnapEncoder(roster);
-    this.broadcast({ t: 'start', config: this.config, names: Object.fromEntries(ps.map((p) => [p.id, p.name])), roster });
+    this.broadcast({ t: 'start', config: this.config, names: Object.fromEntries(ps.map((p) => [p.id, p.name])), roster, teams: ps.map((p) => p.team) });
     this.hostTick();
     return true;
   }
@@ -172,7 +194,7 @@ export class MpSession {
         if (m.v !== PROTOCOL_VERSION) return reject('version');
         if (this.match) return reject('started');
         if (this.players.size >= MAX_PLAYERS && !this.players.has(from)) return reject('full');
-        this.players.set(from, { id: from, name: m.name, sig: m.sig, ready: false, compass: false, host: false });
+        this.players.set(from, { id: from, name: m.name, sig: m.sig, ready: false, compass: false, host: false, team: this.smallerTeam(from) });
         this.send(from, { t: 'welcome', you: from });
         this.broadcastLobby();
         break;
@@ -190,6 +212,20 @@ export class MpSession {
           p.compass = m.compass;
           if (!this.match) this.broadcastLobby();
         }
+        break;
+      }
+      case 'team': {
+        const p = this.players.get(from);
+        if (p && !this.match && p.team !== m.team) {
+          p.team = m.team;
+          this.broadcastLobby();
+        }
+        break;
+      }
+      case 'gear': {
+        if (!this.match || !this.players.has(from)) return;
+        const ev = this.match.applyGear(from, m.gear, m.target, performance.now());
+        if (ev?.length) this.pushState(ev);
         break;
       }
       case 'hit': {
@@ -238,7 +274,7 @@ export class MpSession {
     }
     if (m.phase === 'ended') {
       this.match = null;
-      this.broadcast({ t: 'end', standings: m.standings() });
+      this.broadcast({ t: 'end', ...m.result() });
       this.broadcastLobby();
     }
   }
@@ -259,7 +295,7 @@ export class MpSession {
         break;
       case 'start':
         this.decoder = new SnapDecoder(m.roster);
-        this.on.start?.(m.config, m.names);
+        this.on.start?.(m.config, m.names, Object.fromEntries(m.roster.map((id, i) => [id, m.teams?.[i] ?? 0])));
         break;
       case 'd': {
         if (!this.decoder) break;
@@ -269,7 +305,7 @@ export class MpSession {
         break;
       }
       case 'end':
-        this.on.end?.(m.standings);
+        this.on.end?.({ standings: m.standings, winTeam: m.winTeam ?? null, teamTags: m.teamTags ?? [0, 0] });
         break;
       case 'pong':
         break;

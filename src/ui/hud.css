@@ -137,6 +137,9 @@
 .weapon[data-state='reloading'] .weapon__ammo i { background: var(--c-warning); }
 .weapon[data-state='empty'] { color: var(--c-danger); }
 .weapon:active { transform: scale(.94); }
+.weapon--gear { border-style: dashed; }
+.weapon__count { font-size: var(--fs-xs); font-weight: 700; line-height: 1; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.weapon--gear[data-state='empty'] { opacity: var(--a-disabled); }
 
 /* ---------- tombol AIM ---------- */
 .aim {
@@ -183,7 +186,7 @@
 /* ---------- crosshair ---------- */
 .crosshair {
   position: absolute; left: 50%; top: 50%; width: var(--size-crosshair); height: var(--size-crosshair);
-  translate: -50% -50%; color: var(--c-accent);
+  translate: -50% -50%; color: var(--c-reticle, var(--c-accent));
   --gap: 6px; --kick: 0px;
   transition: color var(--motion-fast);
 }
@@ -266,3 +269,38 @@
   .shake, .vignette[data-critical], .vital--hp[data-state='critical'] .bar__fill, .edge-arrow[data-attacking] { animation: none; }
   .vital--shield[data-state='recharging'] .bar__fill { animation: none; background: var(--c-shield); }
 }
+
+/* ---------- granat: kilat dan asap ---------- */
+.sfx-flash, .sfx-smoke { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.sfx-flash { background: var(--c-text); z-index: 5; }
+.sfx-flash[data-on] { animation: sfx-flash var(--ms, 1000ms) ease-out forwards; }
+@keyframes sfx-flash { 0% { opacity: .96; } 55% { opacity: .85; } 100% { opacity: 0; } }
+:root[data-soft-flash] .sfx-flash { background: var(--c-surface-raised); }
+:root[data-soft-flash] .sfx-flash[data-on] { animation-name: sfx-flash-soft; }
+@keyframes sfx-flash-soft { 0% { opacity: .7; } 100% { opacity: 0; } }
+.sfx-smoke {
+  background: radial-gradient(ellipse at center, transparent 30%, rgb(var(--c-text-muted-rgb) / .55) 80%, rgb(var(--c-text-muted-rgb) / .75));
+}
+.sfx-smoke[data-on] { animation: sfx-smoke var(--ms, 6000ms) ease-in-out forwards; }
+@keyframes sfx-smoke { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: .9; } 100% { opacity: 0; } }
+
+/* ---------- pilihan power-up ---------- */
+.powers {
+  position: absolute; inset: 0; z-index: 6; display: grid; align-content: center; justify-items: center; gap: var(--space-4);
+  padding: var(--space-4); background: rgb(var(--c-bg-rgb) / .78); text-align: center; overflow-y: auto;
+}
+.powers[hidden] { display: none; }
+.powers__title { margin: 0; font-size: var(--fs-lg); color: var(--c-text); }
+.powers__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--space-3); width: min(100%, 720px); }
+.power {
+  position: relative; display: grid; gap: var(--space-1); padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-md); border: 1.5px solid var(--c-accent); background: var(--c-surface);
+  color: var(--c-text); text-align: left; cursor: pointer; font: inherit;
+  box-shadow: var(--glow-md) rgb(var(--c-accent-rgb) / .35);
+}
+.power:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+.power:active { transform: scale(.97); }
+.power__key { position: absolute; top: var(--space-1); right: var(--space-2); font-size: var(--fs-xs); color: var(--c-text-muted); }
+.power__name { font-weight: 700; font-size: var(--fs-base); color: var(--c-accent); }
+.power__lvl { font-size: var(--fs-xs); color: var(--c-text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.power__text { font-size: var(--fs-sm); }

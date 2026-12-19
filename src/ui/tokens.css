@@ -60,6 +60,10 @@
   --c-enemy-armored-rgb: 198 255 46;
   --c-enemy-boss: #ff2e4d;
   --c-enemy-boss-rgb: 255 46 77;
+  --c-enemy-charger: #2ee6ff;
+  --c-enemy-charger-rgb: 46 230 255;
+  --c-enemy-ambusher: #5a8cff;
+  --c-enemy-ambusher-rgb: 90 140 255;
   --c-enemy-hull: #221a2c;
   --c-enemy-hull-rgb: 34 26 44;
   --c-enemy-eye: #fff7a8;
@@ -74,6 +78,16 @@
   --c-explosion-hot-rgb: 255 176 46;
   --c-explosion-cool: #ff3d6e;
   --c-explosion-cool-rgb: 255 61 110;
+  --c-team-a: #3dd6ff;
+  --c-team-a-rgb: 61 214 255;
+  --c-team-b: #ffb23d;
+  --c-team-b-rgb: 255 178 61;
+  --c-rarity-langka: #4da3ff;
+  --c-rarity-langka-rgb: 77 163 255;
+  --c-rarity-epik: #c08bff;
+  --c-rarity-epik-rgb: 192 139 255;
+  --c-rarity-legenda: #ffc93d;
+  --c-rarity-legenda-rgb: 255 201 61;
   --a-scrim: 0.8;
   --a-track: 0.85;
   --a-vignette-damage: 0.55;

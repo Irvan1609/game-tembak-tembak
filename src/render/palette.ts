@@ -14,6 +14,8 @@ export function loadPalette() {
     shooter: c('enemy-shooter'),
     armored: c('enemy-armored'),
     boss: c('enemy-boss'),
+    charger: c('enemy-charger'),
+    ambusher: c('enemy-ambusher'),
     hull: c('enemy-hull'),
     eye: c('enemy-eye'),
     bolt: c('bolt'),
