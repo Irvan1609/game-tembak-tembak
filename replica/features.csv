@@ -43,9 +43,9 @@ Fallback desktop (drag mouse untuk membidik),platform,should,no,yes,seret + tomb
 Mode tanpa kamera (latar gelap) bila izin ditolak,platform,should,no,yes,tambahan klon
 Tutorial singkat pegang HP dan putar,onboarding,should,partial,partial,instruksi di S03 dan banner gelombang 1; belum ada tutorial interaktif
 Bisa dipasang sebagai PWA,platform,could,no,no,tambahan klon
-Multiplayer Free For All dan Teams,multiplayer,could,yes,skip,di luar slice; butuh server realtime
-Room dengan kode dan deteksi skuad terdekat,multiplayer,could,yes,skip,di luar slice
-Tag Card saat menandai pemain lain,multiplayer,could,yes,skip,di luar slice
+Multiplayer Free For All dan Teams,multiplayer,could,yes,partial,"Free For All 2-6 pemain: room PeerJS (WebRTC), host memutuskan damage/tag/respawn, deteksi orang MediaPipe di HP + warna baju untuk mengenali target. Teams belum."
+Room dengan kode dan deteksi skuad terdekat,multiplayer,could,yes,partial,"kode room 4 huruf; deteksi skuad terdekat tidak dibuat (butuh lokasi), cukup bacakan kode"
+Tag Card saat menandai pemain lain,multiplayer,could,yes,partial,"feed ""A menumbangkan B"" + banner; tanpa kartu profil"
 Hit detection pemain manusia dan sensor kedalaman,ar,could,yes,skip,sistem milik original (rahasia dagang ToS 9)
 23 senjata dengan tingkat kelangkaan,weapons,could,yes,skip,di luar slice; klon cukup 3 kelas
 Gunsmith (parts senjata),progression,could,yes,skip,di luar slice

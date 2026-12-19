@@ -85,11 +85,44 @@ dan label (`getByRole('button', { name: 'Tembak' })`), bukan kelas CSS.
 | SITE-H1 | navigasi | landing → privasi → ketentuan → Main | sampai di beranda game | e2e | lolos |
 | SITE-E1 | keyboard, 1440 px | Tab, buka tanya jawab dengan Enter | tautan lewati-ke-isi, jawaban terbuka, axe | e2e (desktop) | lolos |
 
+## M01–M05 Mode bareng teman (Free For All)
+
+Otomatis di `e2e/mp.spec.ts`: room lewat BroadcastChannel (`?net=local`, tab-tab dalam satu browser) dan
+pendeteksi orang palsu (`window.__fakePeople`). Logika host (damage, perisai, tag, respawn, laju tembak,
+akhir pertandingan), pencocokan warna baju, kode room, dan validasi pesan jaringan diuji unit di
+`tests/unit/mp.test.ts`.
+
+| kasus | langkah | hasil yang diharapkan | otomatis |
+| --- | --- | --- | --- |
+| M01-H1 | buat room → teman gabung pakai kode → keduanya siap → mulai → roket 3× | "Budi juara" / "Kamu juara!", klasemen, kembali ke room, bisa mulai lagi | ya |
+| M01-H2 | tembak teman sekali lalu 3 roket | perisai 50→30, layar tumbang abu-abu + hitung mundur, feed, respawn darah penuh | ya |
+| M02-N1 | kode 2 huruf; kode yang tidak ada | "Kode tidak valid"; "Room tidak ditemukan"; tombol aktif lagi | ya |
+| M03-E1 | host keluar dari lobby | teman melihat "Host keluar", kembali ke menu | ya |
+| M03-E2 | teman keluar lewat menu saat bertanding | pertandingan 2 orang selesai, host melihat hasil | ya |
+| M04-E1 | dua pemain pilih warna sama; 7 orang gabung | peringatan baju mirip; orang ke-7 "Room penuh" | ya |
+| M05-H1 | isi nama + warna, muat ulang | nama dan warna diingat | ya |
+| M05-H2 | scan baju kamera depan (desktop) | warna tersimpan (L, a, b) | ya |
+| M-E | gabung saat pertandingan berjalan | ditolak "Pertandingan sedang berjalan" | unit |
+| M-E | laporan kena lebih cepat dari laju tembak, ke diri sendiri, ke pemain yang tumbang | ditolak host | unit |
+| M-E | tembakan saat hitung mundur / perlindungan spawn | tidak ada damage | unit |
+
+Dicek manual di Chromium (19 Des 2026), bukan bagian suite karena butuh foto orang sungguhan dan internet:
+
+- **Deteksi sungguhan:** foto contoh MediaPipe (orang berdiri) diputar sebagai kamera palsu. Orang terdeteksi
+  (skor 0,95), bingkai digambar, tembakan pistol menumbangkan lawan.
+- **Warna baju, 3 pemain:** Ana (merah), Budi (hitam), Cici (biru); orang di kamera berbaju hitam → hanya
+  Budi yang terkena.
+- **PeerJS sungguhan:** room dibuat lewat 0.peerjs.com, klien bergabung lewat WebRTC.
+- Ditemukan dan diperbaiki: deteksi pertama memblokir halaman beberapa detik (kompilasi shader) sehingga
+  host mengira klien putus → pemanasan model di lobby, jeda deteksi menyesuaikan kecepatan HP, batas
+  diam koneksi 20 detik. Bingkai orang yang lebih lebar dari layar tidak terlihat → dijepit ke tepi layar.
+
 ## Tidak berlaku
 
 Tidak ada akun, data pengguna lain, server, pembayaran, email, atau zona waktu, jadi kasus
 "data pengguna kedua", "sesi kedaluwarsa", "kartu ditolak", dan "zona waktu" tidak berlaku. Jaringan
-lambat/offline: game tidak memakai jaringan setelah termuat. Uji muat pertama dengan jaringan lambat
+lambat/offline: mode solo tidak memakai jaringan setelah termuat; mode bareng teman butuh internet
+(koneksi putus → "Koneksi terputus", kembali ke menu). Uji muat pertama dengan jaringan lambat
 belum dilakukan (masuk daftar manual).
 
 ## Daftar manual untuk pemilik (butuh HP sungguhan)
@@ -101,3 +134,9 @@ belum dilakukan (masuk daftar manual).
 4. Suara: semua efek terdengar, volume di pengaturan berpengaruh.
 5. 10 menit main: panas, baterai, fps.
 6. Muat pertama di 4G lambat: berapa detik sampai tombol Main muncul.
+7. **Bareng teman, 2 HP sungguhan di satu ruangan:** buat room, gabung, mulai. Apakah teman terdeteksi
+   di jarak 2–8 m, juga saat menyamping atau sebagian tertutup? Berapa fps saat bertanding?
+8. **Bareng teman, 3+ HP:** baju beda warna (merah/biru/hitam). Apakah tembakan mengenai orang yang
+   benar? Coba juga di ruangan redup dan di luar ruangan (cahaya berbeda dari saat scan).
+9. **Jaringan seluler vs Wi-Fi yang sama:** room tetap tersambung? (Wi-Fi kantor/sekolah kadang memblokir WebRTC.)
+10. **APK:** kamera depan untuk scan baju bisa dibuka, dan kamera belakang kembali menyala sesudahnya.

@@ -37,6 +37,8 @@ export function mpMenuScreen(o: {
           <div class="presets" role="radiogroup" aria-labelledby="mp-shirt-l"></div>
         </div>
         <div class="stack msg"></div>
+        <p class="p fine">Nama dan warna bajumu terlihat oleh pemain di room yang sama. Gambar kamera tetap di HP-mu.
+          <a href="${import.meta.env.BASE_URL}privasi/" target="_blank" rel="noopener">Kebijakan privasi</a></p>
         <button class="btn btn--primary btn--big" data-a="create" type="button">Buat room</button>
         <form class="join" novalidate>
           <label for="mp-code" class="lbl">Punya kode room?</label>

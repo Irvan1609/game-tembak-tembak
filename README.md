@@ -48,6 +48,27 @@ Membuat keystore (sekali saja, simpan baik-baik; kehilangan file ini berarti tid
 keytool -genkeypair -v -keystore kitar.jks -alias kitar -keyalg RSA -keysize 2048 -validity 10000
 ```
 
+## Main bareng teman (Free For All, 2–6 pemain)
+
+Semua pemain di tempat yang sama, masing-masing pakai HP sendiri, di browser atau APK.
+
+1. Tiap pemain: **Main bareng teman** → isi nama → pilih warna baju (atau **Scan baju** dengan kamera depan).
+   Pakai baju yang warnanya jelas beda: warna itulah yang membedakan siapa yang kena tembak.
+2. Satu orang **Buat room**, lalu bacakan kode 4 hurufnya. Yang lain masukkan kode → **Gabung**.
+3. Tunggu semua "siap" (kamera belakang menyala dan pendeteksi orang termuat, sekali unduh sekitar 18 MB).
+   Host memilih target tag dan batas waktu, lalu **Mulai pertandingan**.
+4. Arahkan crosshair ke teman. Bingkai jadi merah saat terkunci, tekan tembak. Perisai menyerap dulu,
+   lalu darah. Yang darahnya habis tumbang 5 detik, lalu kembali dengan perisai penuh.
+
+Cara kerjanya:
+- Koneksi lewat PeerJS (WebRTC langsung antar-HP). Server publik PeerJS hanya untuk saling menemukan.
+- HP host yang menghitung damage, tag dan respawn.
+- Orang dideteksi di HP sendiri (MediaPipe EfficientDet-Lite0, `public/mediapipe/`, lisensi Apache 2.0).
+- Warna baju dicocokkan di ruang warna CIELAB.
+- Kode ada di `src/mp/`.
+
+Untuk mencoba tanpa internet di satu komputer, buka dua tab `…/?net=local` di browser yang sama.
+
 ## Versi web (GitHub Pages)
 
 Workflow `.github/workflows/deploy-web.yml` menerbitkan game, `/tentang/`, `/privasi/` dan `/ketentuan/`

@@ -98,3 +98,6 @@ body[data-state='mp-playing'][data-down] #cam { filter: grayscale(1) brightness(
 @media (prefers-reduced-motion: reduce) {
   .mp-feed li { animation: none; }
 }
+
+.fine { font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.fine a { color: var(--c-accent); }
