@@ -37,7 +37,7 @@ export function mpMenuScreen(o: {
           <div class="presets" role="radiogroup" aria-labelledby="mp-shirt-l"></div>
         </div>
         <div class="stack msg"></div>
-        <p class="p fine">Nama dan warna bajumu terlihat oleh pemain di room yang sama. Gambar kamera tetap di HP-mu.
+        <p class="p fine">Nama, warna baju dan arah kompas HP-mu terlihat oleh pemain di room yang sama. Gambar kamera tetap di HP-mu.
           <a href="${import.meta.env.BASE_URL}privasi/" target="_blank" rel="noopener">Kebijakan privasi</a></p>
         <button class="btn btn--primary btn--big" data-a="create" type="button">Buat room</button>
         <form class="join" novalidate>
@@ -156,7 +156,7 @@ export function lobbyScreen(o: {
       const ul = root.querySelector('.players')!;
       ul.innerHTML = players
         .map((p) => `<li${p.id === selfId ? ' data-self' : ''}>${swatch(p.sig, `baju ${p.name}`)}<span class="pn">${esc(p.name)}${p.id === selfId ? ' (kamu)' : ''}${p.host ? ' · host' : ''}</span>
-          <span class="pr" data-ready="${p.ready}">${p.ready ? 'siap' : 'menyiapkan…'}</span></li>`)
+          ${p.compass ? '<span class="pc">kompas</span>' : ''}<span class="pr" data-ready="${p.ready}">${p.ready ? 'siap' : 'menyiapkan…'}</span></li>`)
         .join('');
       const warn: string[] = [];
       const name = (id: string) => players.find((p) => p.id === id)?.name ?? '?';

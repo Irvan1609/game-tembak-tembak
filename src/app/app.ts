@@ -60,6 +60,7 @@ export class App {
       show: (n) => this.show(n),
       openSettings: () => this.openSettings('mp'),
       exit: () => this.go('home'),
+      fovDeg: () => this.save.calibration?.fovDeg ?? 65,
     });
     this.applySettings();
 

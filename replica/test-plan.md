@@ -102,6 +102,7 @@ akhir pertandingan), pencocokan warna baju, kode room, dan validasi pesan jaring
 | M04-E1 | dua pemain pilih warna sama; 7 orang gabung | peringatan baju mirip; orang ke-7 "Room penuh" | ya |
 | M05-H1 | isi nama + warna, muat ulang | nama dan warna diingat | ya |
 | M05-H2 | scan baju kamera depan (desktop) | warna tersimpan (L, a, b) | ya |
+| M06-H1 | 3 pemain baju merah semua, kompas palsu: Budi menghadap balik ke Ana, Cici ke samping | label "Budi" di atas bingkai, tembakan mengenai Budi saja, ingatan arah Budi = 0°; saat petunjuk bertentangan muncul "Tidak yakin" dan tidak ada yang kena | ya |
 | M-E | gabung saat pertandingan berjalan | ditolak "Pertandingan sedang berjalan" | unit |
 | M-E | laporan kena lebih cepat dari laju tembak, ke diri sendiri, ke pemain yang tumbang | ditolak host | unit |
 | M-E | tembakan saat hitung mundur / perlindungan spawn | tidak ada damage | unit |
@@ -136,7 +137,11 @@ belum dilakukan (masuk daftar manual).
 6. Muat pertama di 4G lambat: berapa detik sampai tombol Main muncul.
 7. **Bareng teman, 2 HP sungguhan di satu ruangan:** buat room, gabung, mulai. Apakah teman terdeteksi
    di jarak 2–8 m, juga saat menyamping atau sebagian tertutup? Berapa fps saat bertanding?
-8. **Bareng teman, 3+ HP:** baju beda warna (merah/biru/hitam). Apakah tembakan mengenai orang yang
+8. **Kompas:** di lobby, HP mana yang berlabel "kompas"? Saat bertanding, apakah label nama di atas
+   bingkai sesuai orangnya? Di iPhone, cek arah kompas saat HP tegak (iOS belum diuji sama sekali).
+   Kalau label sering salah, gerakkan HP membentuk angka 8 (kalibrasi magnetometer) lalu coba lagi.
+   Rangka besi dan speaker di ruangan bisa membelokkan kompas.
+9. **Bareng teman, 3+ HP:** baju beda warna (merah/biru/hitam). Apakah tembakan mengenai orang yang
    benar? Coba juga di ruangan redup dan di luar ruangan (cahaya berbeda dari saat scan).
-9. **Jaringan seluler vs Wi-Fi yang sama:** room tetap tersambung? (Wi-Fi kantor/sekolah kadang memblokir WebRTC.)
-10. **APK:** kamera depan untuk scan baju bisa dibuka, dan kamera belakang kembali menyala sesudahnya.
+10. **Jaringan seluler vs Wi-Fi yang sama:** room tetap tersambung? (Wi-Fi kantor/sekolah kadang memblokir WebRTC.)
+11. **APK:** kamera depan untuk scan baju bisa dibuka, dan kamera belakang kembali menyala sesudahnya.

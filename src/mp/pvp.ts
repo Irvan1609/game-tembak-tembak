@@ -7,7 +7,8 @@ import type { Hud } from '../ui/hud';
 import type { MuzzleFlash } from '../fx/muzzle-flash';
 import type { sfx as Sfx } from '../audio/sfx';
 import { impact } from '../platform/haptics';
-import { matchSignature, signatureFromPixels, type ColorSig } from './color-sig';
+import { signatureFromPixels, type ColorSig } from './color-sig';
+import { assign, bearingOf, ID, type Identity, type Memory, type Sighting } from './identify';
 import type { Detector, Person } from './detector';
 import type { LobbyPlayer, MatchEvent, MatchSnap, PlayerSnap } from './protocol';
 
@@ -30,7 +31,14 @@ export interface PvpDeps {
   players: () => LobbyPlayer[];
   names: () => Record<string, string>;
   reportHit: (target: string, weapon: WeaponClass, head: boolean) => void;
+  /** Arah kompas HP ini (derajat), null bila tidak ada. */
+  heading: () => number | null;
+  sendHeading: (h: number | null) => void;
+  /** FOV sisi panjang kamera (pengaturan "Lebar pandang kamera"). */
+  fovDeg: () => number;
 }
+
+const IDENTIFY_EVERY_MS = 300;
 
 interface Shot { x: number; y: number }
 
@@ -56,6 +64,10 @@ export class PvpGame {
   private snap: MatchSnap | null = null;
   private snapAt = 0;
   private lastHint = 0;
+  /** Ingatan arah per pemain, dari sudut pandang HP ini. */
+  private memory = new Map<string, Memory>();
+  private ids = new Map<Person, { id: Identity; bearing: number | null }>();
+  private lastIdentify = 0;
   private dpr = 1;
   private running = false;
   stats = { shots: 0, hits: 0 };
@@ -96,6 +108,8 @@ export class PvpGame {
     this.aim = false;
     this.trigger = this.fresh = false;
     this.people = [];
+    this.memory.clear();
+    this.ids.clear();
     this.stats = { shots: 0, hits: 0 };
     this.feed.replaceChildren();
     this.running = true;
@@ -256,11 +270,15 @@ export class PvpGame {
         if (found.length || now - this.peopleAt > PERSON_HOLD_MS) {
           this.people = found;
           if (found.length) this.peopleAt = now;
+          this.ids.clear();
         }
       } catch {
         this.people = [];
       }
     }
+
+    if (this.people.length && now - this.lastIdentify >= IDENTIFY_EVERY_MS) this.identify(now);
+    this.d.sendHeading(this.d.heading());
 
     const target = this.aim ? this.arsenal.def.aimZoom : 1;
     this.zoom += (target - this.zoom) * Math.min(1, dt * 14);
@@ -301,18 +319,48 @@ export class PvpGame {
 
     const hit = this.pick(shot, TOL_PX[w]);
     if (!hit) return;
-    const self = this.d.selfId();
-    const alive = new Set(this.snap?.players.filter((p) => p.alive).map((p) => p.id));
-    const cands = this.d.players().filter((p) => p.id !== self && alive.has(p.id));
     if (hit.person.testId) {
-      if (cands.some((c) => c.id === hit.person.testId)) this.confirm(hit.person.testId, w, hit.head);
+      if (this.candidates().some((c) => c.id === hit.person.testId)) this.confirm(hit.person.testId, w, hit.head);
       return;
     }
-    const seen = this.sampleTorso(hit.person);
-    const m = matchSignature(seen, cands);
-    if (m.kind === 'match') this.confirm(m.id, w, hit.head);
-    else if (m.kind === 'ambiguous') this.showHint(`Baju ${this.name(m.ids[0])} dan ${this.name(m.ids[1])} terlalu mirip`);
+    // cocokkan ulang semua orang di layar sekarang, lalu ambil hasil untuk orang yang kena
+    const now = performance.now();
+    this.identify(now);
+    const got = this.ids.get(hit.person);
+    const m = got?.id ?? { kind: 'none' as const };
+    if (m.kind === 'match') {
+      if (got?.bearing != null) this.memory.set(m.id, { bearing: got.bearing, at: now });
+      this.confirm(m.id, w, hit.head);
+    } else if (m.kind === 'ambiguous') this.showHint(`Tidak yakin: ${this.name(m.ids[0])} atau ${this.name(m.ids[1])}?`);
     else this.showHint('Orang ini tidak dikenali sebagai pemain');
+  }
+
+  /** Lawan yang masih hidup, dengan warna baju (lobby) dan arah kompas terbaru (host). */
+  private candidates() {
+    const self = this.d.selfId();
+    const snap = new Map(this.snap?.players.map((p) => [p.id, p]));
+    return this.d.players()
+      .filter((p) => p.id !== self && snap.get(p.id)?.alive)
+      .map((p) => ({ id: p.id, sig: p.sig, heading: snap.get(p.id)?.heading ?? null }));
+  }
+
+  /** Kenali semua orang di layar; yang sangat yakin memperbarui ingatan arah dan diberi label nama. */
+  private identify(now: number) {
+    this.lastIdentify = now;
+    const v = this.d.video, heading = this.d.heading();
+    const sightings: Sighting[] = this.people.map((p, key) => ({
+      key,
+      seen: p.testSig ?? this.sampleTorso(p),
+      bearing: bearingOf(heading, p.x + p.w / 2, v.videoWidth, v.videoHeight, this.d.fovDeg()),
+    }));
+    const res = assign(sightings, this.candidates(), this.memory, now);
+    this.ids.clear();
+    this.people.forEach((p, key) => {
+      const id = p.testId ? ({ kind: 'match', id: p.testId, margin: Infinity } as Identity) : res.get(key) ?? ({ kind: 'none' } as Identity);
+      const bearing = sightings[key].bearing;
+      this.ids.set(p, { id, bearing });
+      if (id.kind === 'match' && id.margin >= ID.sureMargin && bearing !== null) this.memory.set(id.id, { bearing, at: now });
+    });
   }
 
   private confirm(id: string, w: WeaponClass, head: boolean) {
@@ -377,6 +425,27 @@ export class PvpGame {
         c.lineTo(x, y + dy * k);
       }
       c.stroke();
+      const who = this.ids.get(p)?.id;
+      if (who?.kind === 'match' && who.margin >= ID.sureMargin) {
+        // label nama di atas bingkai, di atas latar gelap supaya terbaca di langit atau dinding terang
+        const text = this.name(who.id), color = c.strokeStyle as string;
+        c.font = `700 16px ${cs.getPropertyValue('--font-display')}`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        const tw = c.measureText(text).width + 20, th = 26;
+        const lx = Math.min(innerWidth - tw / 2 - 6, Math.max(tw / 2 + 6, b.x + b.w / 2));
+        const ly = Math.max(th / 2 + 6, b.y - th / 2 - 6);
+        c.shadowBlur = 0;
+        c.fillStyle = `rgb(${cs.getPropertyValue('--c-scrim-rgb').trim()} / ${cs.getPropertyValue('--a-scrim').trim() || 0.8})`;
+        c.beginPath();
+        c.roundRect(lx - tw / 2, ly - th / 2, tw, th, th / 2);
+        c.fill();
+        c.lineWidth = 1.5;
+        c.strokeStyle = color;
+        c.stroke();
+        c.fillStyle = color;
+        c.fillText(text, lx, ly + 1);
+      }
     }
     this.d.hud.crosshair.setTarget(onTarget);
   }
@@ -427,6 +496,10 @@ export class PvpGame {
 
   /** Untuk tes e2e. */
   get debug() {
-    return { people: this.people, arsenal: this.arsenal, snap: this.snap, weapon: WEAPONS[this.arsenal.active].id };
+    return {
+      people: this.people, arsenal: this.arsenal, snap: this.snap, weapon: WEAPONS[this.arsenal.active].id,
+      memory: Object.fromEntries(this.memory),
+      labels: this.people.map((p) => { const r = this.ids.get(p)?.id; return r?.kind === 'match' ? r.id : r?.kind ?? null; }),
+    };
   }
 }

@@ -64,7 +64,14 @@ Cara kerjanya:
 - Koneksi lewat PeerJS (WebRTC langsung antar-HP). Server publik PeerJS hanya untuk saling menemukan.
 - HP host yang menghitung damage, tag dan respawn.
 - Orang dideteksi di HP sendiri (MediaPipe EfficientDet-Lite0, `public/mediapipe/`, lisensi Apache 2.0).
-- Warna baju dicocokkan di ruang warna CIELAB.
+- Siapa yang kena ditebak dari tiga petunjuk (`src/mp/identify.ts`):
+  - **warna baju**, dicocokkan di ruang warna CIELAB;
+  - **ingatan arah**: arah kompas tempat pemain itu terakhir dikenali oleh HP penembak;
+  - **siapa yang menghadap balik**: kompas pemain itu kira-kira berlawanan dengan arah bidikan.
+  Kalau ada beberapa orang di layar, tiap orang dicocokkan ke pemain yang berbeda. Saat petunjuknya
+  bertentangan, game tidak menebak dan menampilkan "Tidak yakin".
+- Kompas: `deviceorientationabsolute` di Android Chrome, `webkitCompassHeading` di iPhone. Tanpa kompas
+  (atau di desktop), pemain dikenali dari warna baju saja; lobby menandai HP yang punya kompas.
 - Kode ada di `src/mp/`.
 
 Untuk mencoba tanpa internet di satu komputer, buka dua tab `…/?net=local` di browser yang sama.

@@ -53,7 +53,7 @@ export class MpSession {
     t.onMessage((from, raw) => (this.role === 'host' ? this.fromClient(from, raw) : this.fromHost(raw as HostMsg)));
     t.onClose((r) => this.finish(r === 'host-left' ? 'host-left' : 'network'));
     if (this.role === 'host') {
-      this.players.set(this.selfId, { id: this.selfId, name: profile.name, sig: profile.sig, ready: false, host: true });
+      this.players.set(this.selfId, { id: this.selfId, name: profile.name, sig: profile.sig, ready: false, compass: false, host: true });
       t.onPeer((id, joined) => {
         if (joined) this.lastSeen.set(id, performance.now());
         else this.dropPlayer(id);
@@ -98,8 +98,19 @@ export class MpSession {
     this.profile = p;
     this.toHost({ t: 'profile', name: p.name, sig: p.sig });
   }
-  setReady(ready: boolean) {
-    this.toHost({ t: 'ready', ready });
+  setReady(ready: boolean, compass = false) {
+    this.toHost({ t: 'ready', ready, compass });
+  }
+  private lastHeading: number | null = null;
+  private lastHeadingAt = 0;
+  /** Kirim arah kompas bila berubah > 2° (atau tiap 2 detik), saat bertanding saja. */
+  setHeading(h: number | null) {
+    const now = performance.now();
+    const moved = h === null || this.lastHeading === null ? h !== this.lastHeading : Math.abs(((h - this.lastHeading + 540) % 360) - 180) > 2;
+    if (!moved && now - this.lastHeadingAt < 2000) return;
+    this.lastHeading = h;
+    this.lastHeadingAt = now;
+    this.toHost({ t: 'heading', h });
   }
   reportHit(target: string, weapon: WeaponClass, head: boolean) {
     this.toHost({ t: 'hit', target, weapon, head });
@@ -155,7 +166,7 @@ export class MpSession {
         if (m.v !== PROTOCOL_VERSION) return reject('version');
         if (this.match) return reject('started');
         if (this.players.size >= MAX_PLAYERS && !this.players.has(from)) return reject('full');
-        this.players.set(from, { id: from, name: m.name, sig: m.sig, ready: false, host: false });
+        this.players.set(from, { id: from, name: m.name, sig: m.sig, ready: false, compass: false, host: false });
         this.send(from, { t: 'welcome', you: from });
         this.broadcastLobby();
         break;
@@ -168,8 +179,9 @@ export class MpSession {
       }
       case 'ready': {
         const p = this.players.get(from);
-        if (p && p.ready !== m.ready) {
+        if (p && (p.ready !== m.ready || p.compass !== m.compass)) {
           p.ready = m.ready;
+          p.compass = m.compass;
           if (!this.match) this.broadcastLobby();
         }
         break;
@@ -183,6 +195,9 @@ export class MpSession {
         }
         break;
       }
+      case 'heading':
+        this.match?.setHeading(from, m.h);
+        break;
       case 'ping':
         if (from !== this.selfId) this.t.send(from, { t: 'pong' } satisfies HostMsg);
         break;

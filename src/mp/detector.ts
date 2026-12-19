@@ -11,6 +11,8 @@ export interface Person {
   score: number;
   /** Hanya tes: id pemain yang "terlihat", melewati pencocokan warna. */
   testId?: string;
+  /** Hanya tes: warna baju yang "terlihat" (menggantikan sampel dari gambar kamera palsu). */
+  testSig?: { L: number; a: number; b: number };
 }
 
 export interface Detector {

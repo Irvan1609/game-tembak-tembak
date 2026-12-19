@@ -46,6 +46,10 @@
 .players .pn { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .players .pr { font-size: var(--fs-sm); color: var(--c-text-muted); }
 .players .pr[data-ready='true'] { color: var(--c-success); }
+.players .pc {
+  font-size: var(--fs-xs); line-height: var(--lh-xs); color: var(--c-shield); padding: 0 var(--space-2);
+  border: 1px solid var(--c-shield); border-radius: var(--radius-pill);
+}
 .notice .btn { margin-top: var(--space-2); }
 
 /* ---------- hasil ---------- */

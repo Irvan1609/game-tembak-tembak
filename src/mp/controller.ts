@@ -11,6 +11,7 @@ import { localTransport, TransportFailure, type TransportFactory } from './trans
 import { normalizeRoomCode } from './room-code';
 import { loadDetector, type Detector } from './detector';
 import { PvpGame } from './pvp';
+import { Compass } from './compass';
 import { lobbyScreen, mpMenuOverlay, mpMenuScreen, mpResultScreen, scanScreen } from './screens';
 import './mp.css';
 
@@ -26,6 +27,8 @@ export interface MpDeps {
   show: (node: HTMLElement) => void;
   openSettings: () => void;
   exit: () => void;
+  /** FOV sisi panjang kamera dari pengaturan, untuk menghitung arah orang di gambar. */
+  fovDeg: () => number;
 }
 
 type View = 'menu' | 'scan' | 'lobby' | 'playing' | 'menu-overlay' | 'result';
@@ -60,6 +63,8 @@ export class MpController {
   private scanStream: MediaStream | null = null;
   private preparing = false;
   private lastResult: HTMLElement | null = null;
+  private compass = new Compass();
+  private compassOk: Promise<boolean> = Promise.resolve(false);
 
   constructor(private d: MpDeps) {}
 
@@ -104,6 +109,8 @@ export class MpController {
   }
 
   private async connect(scr: ReturnType<typeof mpMenuScreen>, code: string | null) {
+    // izin sensor gerak/kompas harus diminta langsung dari tap (iOS), sebelum menunggu jaringan
+    this.compassOk = this.compass.start();
     scr.busy(true);
     scr.message({ kind: 'info', title: code ? `Menghubungi room ${code}…` : 'Membuat room…', body: 'Butuh koneksi internet.' });
     const profile = { ...this.profile, name: this.profile.name || 'Pemain' };
@@ -215,7 +222,9 @@ export class MpController {
         await this.warmUp(this.detector);
       }
       say('info', '');
-      this.session?.setReady(true);
+      const compass = await this.compassOk;
+      if (!compass) say('warn', 'Kompas tidak tersedia di HP ini. Pemain dikenali dari warna baju saja.');
+      this.session?.setReady(true, compass);
     } catch (e) {
       say('error', `Pendeteksi orang gagal dimuat (${(e as Error).message || 'tidak diketahui'}).`, true);
     } finally {
@@ -294,6 +303,9 @@ export class MpController {
       players: () => this.lobbyData.players,
       names: () => this.names,
       reportHit: (t, w, h) => this.session?.reportHit(t, w, h),
+      heading: () => this.compass.heading,
+      sendHeading: (h) => this.session?.setHeading(h),
+      fovDeg: this.d.fovDeg,
     });
     if (!this.pvp.overlay.isConnected) this.d.hudHost.prepend(this.pvp.overlay);
     this.view = 'playing';
@@ -370,6 +382,7 @@ export class MpController {
 
   private teardown() {
     this.stopScan();
+    this.compass.stop();
     this.pvp?.dispose();
     this.pvp = null;
     this.session = null;

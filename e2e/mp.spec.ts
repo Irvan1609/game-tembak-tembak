@@ -214,3 +214,51 @@ test('M05-H2 scan baju dengan kamera depan menyimpan warna @desktop', async ({ p
   const sig = await page.evaluate(() => JSON.parse(localStorage.getItem('kitar/mp')!).sig);
   expect(sig).toEqual({ L: expect.any(Number), a: expect.any(Number), b: expect.any(Number) });
 });
+
+test('M06-H1 baju sama warna: kompas memilih pemain yang menghadap balik ke penembak', async ({ page, context, guard }) => {
+  // Ana menghadap utara (0°). Budi menghadap selatan (180°) = ke arah Ana. Cici menghadap timur.
+  const pages: [Page, string, number][] = [[page, 'Ana', 0]];
+  await page.addInitScript(() => { (window as any).__heading = 0; });
+  await openMp(page, 'Ana', 'Merah');
+  const code = await createRoom(page);
+  for (const [n, h] of [['Budi', 180], ['Cici', 90]] as const) {
+    const p = await extraPage(context, guard.errors);
+    await p.addInitScript((h) => { (window as any).__heading = h; }, h);
+    await openMp(p, n, 'Merah');
+    await joinRoom(p, code);
+    pages.push([p, n, h]);
+  }
+  await expect(page.locator('.players .pc')).toHaveCount(3, { timeout: 30_000 }); // semua HP punya kompas
+  await expect(page.getByText('Baju Ana dan Budi terlalu mirip.', { exact: false })).toBeVisible();
+  const start = page.getByRole('button', { name: 'Mulai pertandingan' });
+  await expect(start).toBeEnabled({ timeout: 30_000 });
+  await start.click();
+
+  // Ana melihat satu orang berbaju merah tepat di tengah layar
+  const red = await page.evaluate(() => (window as any).__app.debug.mp.debug.profile.sig);
+  await page.evaluate((sig) => { (window as any).__fakePeople = [{ x: 0.35, y: 0.1, w: 0.3, h: 0.85, score: 0.9, testSig: sig }]; }, red);
+  await expect.poll(() => mp(page).then((m) => m.snap?.phase), { timeout: 10_000 }).toBe('playing');
+  // arah kompas Budi dan Cici sudah sampai ke Ana lewat host
+  await expect.poll(() => mp(page).then((m) => m.snap?.players.map((p: any) => p.heading).sort())).toEqual([0, 180, 90].sort());
+  await page.waitForTimeout(2300); // perlindungan spawn
+
+  const ids = Object.fromEntries(await Promise.all(pages.map(async ([p, n]) => [n, (await mp(p)).selfId] as const)));
+  // label nama di atas bingkai
+  await expect.poll(() => page.evaluate(() => (window as any).__app.debug.mp.debug.pvp.debug.labels)).toEqual([ids.Budi]);
+  await tap(page);
+  await expect.poll(async () => (await mp(page)).snap?.players.find((p: any) => p.id === ids.Budi)?.shield).toBe(30);
+  expect((await mp(page)).snap?.players.find((p: any) => p.id === ids.Cici)?.shield).toBe(50);
+  // ingatan arah: Budi terakhir terlihat di utara
+  const memo = await page.evaluate(() => (window as any).__app.debug.mp.debug.pvp.debug.memory);
+  expect(Math.round(memo[ids.Budi].bearing)).toBe(0);
+
+  // Cici berbalik menghadap Ana, Budi berbalik ke barat: orang di tengah sekarang Cici?
+  // Ingatan arah masih menunjuk Budi, jadi game tidak yakin → tidak ada yang kena, muncul petunjuk.
+  const [budi, cici] = [pages[1][0], pages[2][0]];
+  await budi.evaluate(() => { (window as any).__heading = 270; });
+  await cici.evaluate(() => { (window as any).__heading = 180; });
+  await expect.poll(() => mp(page).then((m) => m.snap?.players.find((p: any) => p.id === ids.Cici)?.heading)).toBe(180);
+  await page.waitForTimeout(400);
+  await tap(page);
+  await expect(page.locator('.mp-hint')).toContainText(/Tidak yakin|tidak dikenali/);
+});

@@ -3,7 +3,7 @@
 import type { WeaponClass } from '../data/balance';
 import type { ColorSig } from './color-sig';
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2; // 2: arah kompas
 export const MAX_PLAYERS = 6;
 
 export interface LobbyPlayer {
@@ -11,6 +11,7 @@ export interface LobbyPlayer {
   name: string;
   sig: ColorSig | null;
   ready: boolean; // pendeteksi orang sudah dimuat
+  compass: boolean; // HP ini mengirim arah kompas
   host: boolean;
 }
 
@@ -28,6 +29,8 @@ export interface PlayerSnap {
   alive: boolean;
   respawnInMs: number;
   protectedMs: number;
+  /** Arah kompas kamera pemain (derajat), null bila tidak ada kompas. */
+  heading: number | null;
 }
 
 export type MatchPhase = 'countdown' | 'playing' | 'ended';
@@ -56,7 +59,8 @@ export interface Standing {
 export type ClientMsg =
   | { t: 'hello'; v: number; name: string; sig: ColorSig | null }
   | { t: 'profile'; name: string; sig: ColorSig | null }
-  | { t: 'ready'; ready: boolean }
+  | { t: 'ready'; ready: boolean; compass: boolean }
+  | { t: 'heading'; h: number | null }
   | { t: 'hit'; target: string; weapon: WeaponClass; head: boolean }
   | { t: 'ping' };
 
@@ -86,7 +90,11 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
       if (typeof raw.v !== 'number') return null;
       return { t: 'hello', v: raw.v, name: cleanName(raw.name), sig: parseSig(raw.sig) };
     case 'ready':
-      return { t: 'ready', ready: raw.ready === true };
+      return { t: 'ready', ready: raw.ready === true, compass: raw.compass === true };
+    case 'heading':
+      if (raw.h === null) return { t: 'heading', h: null };
+      if (typeof raw.h !== 'number' || !Number.isFinite(raw.h)) return null;
+      return { t: 'heading', h: ((raw.h % 360) + 360) % 360 };
     case 'hit':
       if (typeof raw.target !== 'string' || !WEAPON_IDS.has(raw.weapon as string)) return null;
       return { t: 'hit', target: raw.target, weapon: raw.weapon as WeaponClass, head: raw.head === true };

@@ -31,6 +31,7 @@ interface P {
   protectUntil: number;
   lastHurt: number;
   lastHit: Record<WeaponClass, number>;
+  heading: number | null;
 }
 
 export class Match {
@@ -100,6 +101,12 @@ export class Match {
     return ev;
   }
 
+  /** Arah kompas terbaru pemain, diteruskan ke semua HP lewat snapshot. */
+  setHeading(id: string, h: number | null) {
+    const p = this.players.get(id);
+    if (p) p.heading = h === null ? null : Math.round(h * 10) / 10;
+  }
+
   /** Pemain keluar di tengah pertandingan. Kalau tinggal satu, pertandingan selesai. */
   remove(id: string): MatchEvent[] {
     if (!this.players.delete(id)) return [];
@@ -117,6 +124,7 @@ export class Match {
       alive: !p.deadUntil,
       respawnInMs: p.deadUntil ? Math.max(0, p.deadUntil - now) : 0,
       protectedMs: Math.max(0, p.protectUntil - now),
+      heading: p.heading,
     }));
     return {
       phase: this.phase,
@@ -137,6 +145,6 @@ export class Match {
 function fresh(id: string, name: string, now: number): P {
   return {
     id, name, hp: PLAYER.maxHp, shield: PLAYER.maxShield, tags: 0, downs: 0, deadUntil: 0, protectUntil: 0,
-    lastHurt: now, lastHit: { pistol: -Infinity, smg: -Infinity, rocket: -Infinity },
+    lastHurt: now, lastHit: { pistol: -Infinity, smg: -Infinity, rocket: -Infinity }, heading: null,
   };
 }
