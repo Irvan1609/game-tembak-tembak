@@ -31,7 +31,7 @@ Power-up setelah boss kalah (level I-III),solo,should,yes,partial,S07 belum ada;
 Gelombang tanpa akhir setelah semua boss,solo,could,yes,yes,gelombang tak terbatas; boss terus kembali tiap 5
 Helper drone dari power-up,solo,could,yes,no,
 Game over dan ringkasan run,solo,must,partial,yes,S09
-Main lagi 1 klik,solo,must,partial,yes,kembali ke kalibrasi (1 klik + Mulai)
+Main lagi 1 klik,solo,must,partial,yes,"1 klik ""Satu ronde lagi"" langsung bermain, arah depan dipertahankan (diuji F04-H2)"
 Jeda otomatis saat tab disembunyikan,solo,must,partial,yes,visibilitychange + tombol back Android
 Efek suara tembakan per senjata,audio,must,partial,yes,sintesis Web Audio; belum didengar di HP
 Efek suara ledakan / kena / drone / boss,audio,should,partial,partial,"ledakan, kena, hancur, perisai; belum ada dengung drone"

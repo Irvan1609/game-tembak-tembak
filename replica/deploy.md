@@ -2,16 +2,15 @@
 
 Tanggal: 2026-12-19  Commit dasar: 5648445 (+ commit deploy ini)  **Lampu hijau dari pengguna: belum**
 
-Status: **belum boleh tayang publik.** Tiga cek preflight gagal (lihat di bawah). Semua konfigurasi
+Status: **belum boleh tayang publik.** Dua cek preflight masih gagal: uji FOV di HP dan email kontak (lihat di bawah). Semua konfigurasi
 sudah disiapkan sehingga setelah cek itu lolos dan pengguna memberi lampu hijau, deploy tinggal satu
 merge ke `main`.
 
 ## Preflight (semua harus lolos)
 
-- [ ] **suite e2e hijau**: GAGAL. Belum ada suite Playwright di repo (`/replica-test` belum dijalankan).
-      Yang ada: 26 tes unit lolos, dan tes e2e ad-hoc (HP 390 px sampai gelombang 6, desktop 1440 px,
-      build subpath) lolos tanpa error, tapi skripnya tidak ada di repo.
-- [x] tidak ada bug S1/S2 terbuka: belum ada daftar bug karena `/replica-test` belum jalan; tidak ada yang diketahui.
+- [x] suite e2e hijau: 35/35 (`npm run e2e`, mobile 390 px + desktop 1440 px), stabil 3× berturut-turut
+      (105/105); juga di CI (`e2e.yml`). 26 tes unit lolos.
+- [x] tidak ada bug S1/S2 terbuka: 5 bug ditemukan (S2: 1, S3: 4), semua diperbaiki di 9dc210f (`replica/bugs.md`).
 - [ ] **paritas, semua fitur wajib selesai**: GAGAL, 24 dari 25; skor 92,0.
       Yang belum: FOV kamera 3D vs video. Rumus dan slider sudah ada, tapi nilai default 65° belum
       diverifikasi di HP sungguhan. **Butuh uji di HP, dan uji di HP butuh HTTPS, jadi butuh deploy
@@ -120,7 +119,7 @@ versionCode/versionName dari env. Belum diuji: AAB di Play Console, APK rilis di
 
 ## Agar deploy lolos
 
-1. `/replica-test`: suite Playwright di repo dan daftar bug.
+1. ~~`/replica-test`~~ selesai: 35/35 lolos, 5 bug diperbaiki.
 2. Uji FOV di HP (via pratinjau atau USB), lalu tandai fitur wajib terakhir selesai.
 3. Isi email kontak di `/privasi/` dan `/ketentuan/`.
 4. Lampu hijau pengguna → merge ke `main` (+ aktifkan Pages).
