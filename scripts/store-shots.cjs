@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const OUT = path.join(__dirname, '..', 'replica', 'launch', 'store');
-const URL = process.env.URL || 'https://localhost:4173/';
+const URL = process.env.URL || 'https://localhost:4173/game/';
 
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });

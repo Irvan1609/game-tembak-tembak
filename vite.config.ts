@@ -12,7 +12,9 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       input: {
-        main: resolve(import.meta.dirname, 'index.html'),
+        // beranda situs hanya meneruskan ke /game/, tempat game berada
+        root: resolve(import.meta.dirname, 'index.html'),
+        main: resolve(import.meta.dirname, 'game/index.html'),
         design: resolve(import.meta.dirname, 'design.html'),
         tentang: resolve(import.meta.dirname, 'tentang/index.html'),
         privasi: resolve(import.meta.dirname, 'privasi/index.html'),

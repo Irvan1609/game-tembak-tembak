@@ -7,7 +7,7 @@ const setProgress = (page: Page, patch: Record<string, unknown>) =>
   page.evaluate((p) => Object.assign((window as any).__app.save.progress, p), patch);
 
 test('P01-H1 gudang senjata: beli senjata dengan kredit, pasang ke slot 2, dipakai saat main', async ({ page, axe }) => {
-  await page.goto('/');
+  await page.goto('/game/');
   await setProgress(page, { credits: 1000 });
   await page.getByRole('button', { name: 'Gudang senjata' }).click();
   await expect(page.getByRole('heading', { name: 'Gudang senjata' })).toBeVisible();
@@ -35,7 +35,7 @@ test('P01-H1 gudang senjata: beli senjata dengan kredit, pasang ke slot 2, dipak
 });
 
 test('P02-H1 loker: buka peti suplai, pasang kosmetik, pangkat terlihat', async ({ page, axe }) => {
-  await page.goto('/');
+  await page.goto('/game/');
   await setProgress(page, { crates: 2 });
   await page.getByRole('button', { name: /^Loker/ }).click();
   await expect(page.getByRole('heading', { name: 'Loker' })).toBeVisible();
@@ -82,7 +82,7 @@ test('P04-H1 granat kilat dan asap memberi efek layar; jatah habis setelah 3', a
 });
 
 test('P04-E1 pengaturan "kurangi kilat terang" dipakai', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/game/');
   await page.getByRole('button', { name: 'Pengaturan' }).click();
   await page.getByLabel(/Kurangi kilat terang/).check();
   await expect(page.locator('html')).toHaveAttribute('data-soft-flash', '');

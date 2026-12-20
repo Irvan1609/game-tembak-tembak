@@ -15,10 +15,10 @@ npm install
 npm run dev
 ```
 
-Buka alamat `https://<ip-laptop>:5173` yang dicetak Vite dari HP di Wi-Fi yang sama, lalu terima
+Buka alamat `https://<ip-laptop>:5173/game/` (dari alamat yang dicetak Vite) dari HP di Wi-Fi yang sama, lalu terima
 peringatan sertifikat (sertifikat lokal). Kamera dan sensor butuh HTTPS.
 
-Tanpa sertifikat: colok HP lewat USB, jalankan `adb reverse tcp:5173 tcp:5173`, lalu buka `http://localhost:5173` di Chrome HP.
+Tanpa sertifikat: colok HP lewat USB, jalankan `adb reverse tcp:5173 tcp:5173`, lalu buka `http://localhost:5173/game/` di Chrome HP.
 
 Di desktop: seret mouse untuk melihat sekeliling, Spasi = tembak, 1/2 = senjata utama/cadangan, Q = ganti,
 G = granat, R = isi ulang, A = bidik, Esc = jeda, 1–3 = pilih power-up.
@@ -107,11 +107,11 @@ Cara kerjanya:
   (atau di desktop), pemain dikenali dari warna baju saja; lobby menandai HP yang punya kompas.
 - Kode ada di `src/mp/`.
 
-Untuk mencoba tanpa internet di satu komputer, buka dua tab `…/?net=local` di browser yang sama.
+Untuk mencoba tanpa internet di satu komputer, buka dua tab `…/game/?net=local` di browser yang sama.
 
 ## Versi web (GitHub Pages)
 
-Workflow `.github/workflows/deploy-web.yml` menerbitkan game, `/tentang/`, `/privasi/` dan `/ketentuan/`
+Workflow `.github/workflows/deploy-web.yml` menerbitkan game di `/game/` (alamat utama situs meneruskan ke sana), `/tentang/`, `/privasi/` dan `/ketentuan/`
 ke GitHub Pages setiap push ke `main`. Aktifkan sekali di Settings → Pages → Source: GitHub Actions.
 Langkah domain sendiri dan checklist sebelum tayang: `replica/deploy.md`.
 

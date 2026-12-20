@@ -3,7 +3,7 @@ import { test, expect, startRun, killPlayer } from './fixtures';
 
 test.describe('pengaturan', () => {
   test('S10-H1 mode kidal memindah tombol tembak dan tersimpan setelah muat ulang', async ({ page, axe }) => {
-    await page.goto('/');
+    await page.goto('/game/');
     await page.getByRole('button', { name: 'Pengaturan' }).click();
     await expect(page.getByRole('heading', { name: 'Pengaturan' })).toBeVisible();
     await axe('S10 pengaturan');
@@ -34,7 +34,7 @@ test.describe('pengaturan', () => {
   test.describe('data simpanan rusak', () => {
     test.use({ savedState: '{"version":1,"bestScores":"bukan-array",' });
     test('S10-E2 simpanan rusak tidak membuat game macet', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/game/');
       await expect(page.getByRole('button', { name: 'Main', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Skor' }).click();
       await expect(page.getByText('Belum ada skor. Main satu ronde dulu.')).toBeVisible();
@@ -44,7 +44,7 @@ test.describe('pengaturan', () => {
 
 test.describe('skor', () => {
   test('S11-E1 kosong: pesan ajakan main', async ({ page, axe }) => {
-    await page.goto('/');
+    await page.goto('/game/');
     await page.getByRole('button', { name: 'Skor' }).click();
     await expect(page.getByText('Belum ada skor. Main satu ronde dulu.')).toBeVisible();
     await axe('S11 skor kosong');

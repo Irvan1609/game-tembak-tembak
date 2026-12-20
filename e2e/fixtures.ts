@@ -80,7 +80,7 @@ export async function startRun(
   page: Page,
   opts: { noCamera?: boolean; practice?: boolean; loadout?: { primary: string; secondary: string; gear: string } } = {},
 ) {
-  await page.goto('/');
+  await page.goto('/game/');
   if (opts.loadout) await page.evaluate((l) => { (window as any).__app.save.progress.loadout = l; }, opts.loadout);
   await page.getByRole('button', { name: opts.practice ? 'Latihan' : 'Main', exact: true }).click();
   await page.getByRole('button', { name: 'Izinkan' }).click();

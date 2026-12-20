@@ -4,7 +4,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
-const URL = '/?net=local';
+const URL = '/game/?net=local';
 
 /** Halaman tambahan (pemain lain) dengan penjaga error yang sama. */
 async function extraPage(ctx: BrowserContext, errors: string[]) {
