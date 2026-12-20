@@ -4,7 +4,7 @@ import type { MatchSnap, PlayerSnap } from '../../src/mp/protocol';
 
 const A = 'aaaaaaaa-1111-4111-8111-111111111111', B = 'bbbbbbbb-2222-4222-8222-222222222222';
 const p = (id: string, o: Partial<PlayerSnap> = {}): PlayerSnap => ({
-  id, hp: 100, shield: 50, tags: 0, downs: 0, alive: true, respawnInMs: 0, protectedMs: 0, heading: null, ...o,
+  id, hp: 100, shield: 50, tags: 0, downs: 0, alive: true, out: false, respawnInMs: 0, protectedMs: 0, heading: null, ...o,
 });
 const snap = (players: PlayerSnap[], o: Partial<MatchSnap> = {}): MatchSnap => ({ phase: 'playing', startsInMs: 0, remainingMs: 300_000, players, ...o });
 

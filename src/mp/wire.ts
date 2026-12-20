@@ -4,8 +4,8 @@
 //  - hitung mundur (sisa waktu, respawn, perlindungan) dikirim sekali saat dimulai, lalu dihitung
 //    sendiri di tiap HP;
 //  - kejadian (kena, tumbang, respawn) dan perubahan darah ikut di pesan yang sama.
-import type { WeaponClass } from '../data/balance';
-import type { MatchEvent, MatchPhase, MatchSnap, PlayerSnap } from './protocol';
+import { GEAR_IDS, WEAPON_IDS, type GearId } from '../data/balance';
+import type { Arm, MatchEvent, MatchPhase, MatchSnap, PlayerSnap } from './protocol';
 
 export const KEYFRAME_MS = 5000;
 /** Perubahan arah kompas lebih kecil dari ini tidak dikirim ulang. */
@@ -14,16 +14,18 @@ export const HEADING_STEP = 3;
 const DEADLINE_SLACK_MS = 150;
 
 const PHASES: MatchPhase[] = ['countdown', 'playing', 'ended'];
-const WEAPONS: WeaponClass[] = ['pistol', 'smg', 'rocket'];
+const ARMS: Arm[] = [...WEAPON_IDS, 'frag'];
+const GEARS: GearId[] = GEAR_IDS;
 
-/** [nomor, darah, perisai, tag, tumbang, respawn (desidetik), perlindungan (ds), arah (derajat, -1 = tidak ada)] */
+/** [nomor, darah, perisai, tag, tumbang, respawn (desidetik, -1 = keluar/satu nyawa), perlindungan (ds), arah (derajat, -1 = tidak ada)] */
 export type Row = [number, number, number, number, number, number, number, number];
 export type EvTuple =
   | [0, number, number, number, number, 0 | 1, 0 | 1] // kena: oleh, target, dmg, senjata, kepala, perisai pecah
   | [1, number, number, number] // tumbang: oleh, target, senjata
   | [2, number] // respawn
   | [3] // mulai
-  | [4, number]; // keluar
+  | [4, number] // keluar room
+  | [5, number, number]; // granat: oleh, jenis
 
 export interface DeltaMsg {
   t: 'd';
@@ -40,7 +42,7 @@ export interface DeltaMsg {
 
 const ds = (ms: number) => Math.round(ms / 100);
 
-interface Sent { hp: number; sh: number; tags: number; downs: number; respAt: number; protAt: number; hd: number }
+interface Sent { hp: number; sh: number; tags: number; downs: number; respAt: number; protAt: number; hd: number; out: boolean }
 
 export class SnapEncoder {
   private idx: Map<string, number>;
@@ -77,18 +79,18 @@ export class SnapEncoder {
       const hd = p.heading === null ? -1 : Math.round(p.heading) % 360;
       const cur: Sent = {
         hp: p.hp, sh: p.shield, tags: p.tags, downs: p.downs,
-        respAt: p.respawnInMs ? now + p.respawnInMs : 0, protAt: p.protectedMs ? now + p.protectedMs : 0, hd,
+        respAt: p.respawnInMs ? now + p.respawnInMs : 0, protAt: p.protectedMs ? now + p.protectedMs : 0, hd, out: p.out,
       };
       const prev = this.sent.get(i);
       const moved = (a: number, b: number) => (a === 0) !== (b === 0) || Math.abs(a - b) > DEADLINE_SLACK_MS;
       const turned = !prev || (prev.hd < 0) !== (hd < 0) || Math.abs(((hd - prev.hd + 540) % 360) - 180) >= HEADING_STEP;
-      const changed = !prev || prev.hp !== cur.hp || prev.sh !== cur.sh || prev.tags !== cur.tags || prev.downs !== cur.downs ||
+      const changed = !prev || prev.out !== cur.out || prev.hp !== cur.hp || prev.sh !== cur.sh || prev.tags !== cur.tags || prev.downs !== cur.downs ||
         moved(prev.respAt, cur.respAt) || moved(prev.protAt, cur.protAt) || turned;
       if (!key && !changed) continue;
       // arah yang belum bergeser cukup jauh tetap memakai nilai lama, supaya tidak menumpuk selisih kecil
       if (prev && !turned) cur.hd = prev.hd;
       this.sent.set(i, cur);
-      rows.push([i, cur.hp, cur.sh, cur.tags, cur.downs, ds(p.respawnInMs), ds(p.protectedMs), cur.hd]);
+      rows.push([i, cur.hp, cur.sh, cur.tags, cur.downs, p.out ? -1 : ds(p.respawnInMs), ds(p.protectedMs), cur.hd]);
     }
     if (rows.length) m.r = rows;
     if (events.length) m.e = events.map((e) => this.ev(e));
@@ -97,16 +99,17 @@ export class SnapEncoder {
 
   private ev(e: MatchEvent): EvTuple {
     switch (e.kind) {
-      case 'hit': return [0, this.i(e.by), this.i(e.target), e.dmg, WEAPONS.indexOf(e.weapon), e.head ? 1 : 0, e.shieldBroke ? 1 : 0];
-      case 'tag': return [1, this.i(e.by), this.i(e.target), WEAPONS.indexOf(e.weapon)];
+      case 'hit': return [0, this.i(e.by), this.i(e.target), e.dmg, ARMS.indexOf(e.weapon), e.head ? 1 : 0, e.shieldBroke ? 1 : 0];
+      case 'tag': return [1, this.i(e.by), this.i(e.target), ARMS.indexOf(e.weapon)];
       case 'respawn': return [2, this.i(e.id)];
       case 'go': return [3];
       case 'left': return [4, this.i(e.id)];
+      case 'gear': return [5, this.i(e.by), GEARS.indexOf(e.gear)];
     }
   }
 }
 
-interface Held { hp: number; shield: number; tags: number; downs: number; respAt: number; protAt: number; heading: number | null }
+interface Held { hp: number; shield: number; tags: number; downs: number; respAt: number; protAt: number; heading: number | null; out: boolean }
 
 export class SnapDecoder {
   private rows = new Map<number, Held>();
@@ -129,18 +132,19 @@ export class SnapDecoder {
     for (const r of m.r ?? []) {
       const [i, hp, shield, tags, downs, resp, prot, hd] = r;
       if (!this.roster[i]) continue;
-      this.rows.set(i, { hp, shield, tags, downs, respAt: resp ? now + resp * 100 : 0, protAt: prot ? now + prot * 100 : 0, heading: hd < 0 ? null : hd });
+      this.rows.set(i, { hp, shield, tags, downs, respAt: resp > 0 ? now + resp * 100 : 0, protAt: prot ? now + prot * 100 : 0, heading: hd < 0 ? null : hd, out: resp < 0 });
     }
     const events: MatchEvent[] = [];
     for (const e of m.e ?? []) {
       const id = (i: number) => this.roster[i] ?? '';
-      const w = (i: number) => WEAPONS[i] ?? 'pistol';
+      const w = (i: number) => ARMS[i] ?? 'pistol';
       switch (e[0]) {
         case 0: events.push({ kind: 'hit', by: id(e[1]), target: id(e[2]), dmg: e[3], weapon: w(e[4]), head: e[5] === 1, shieldBroke: e[6] === 1 }); break;
         case 1: events.push({ kind: 'tag', by: id(e[1]), target: id(e[2]), weapon: w(e[3]) }); break;
         case 2: events.push({ kind: 'respawn', id: id(e[1]) }); break;
         case 3: events.push({ kind: 'go' }); break;
         case 4: events.push({ kind: 'left', id: id(e[1]) }); this.rows.delete(e[1]); break;
+        case 5: if (GEARS[e[2]]) events.push({ kind: 'gear', by: id(e[1]), gear: GEARS[e[2]] }); break;
       }
     }
     return { snap: this.snapshot(now), events };
@@ -155,7 +159,8 @@ export class SnapDecoder {
       tags: p.tags,
       downs: p.downs,
       // tetap tumbang sampai host mengirim respawn (darah penuh, tanpa tenggat), walau hitung mundur lokal habis
-      alive: p.respAt === 0,
+      alive: p.respAt === 0 && !p.out,
+      out: p.out,
       respawnInMs: p.respAt ? Math.max(0, p.respAt - now) : 0,
       protectedMs: p.protAt ? Math.max(0, p.protAt - now) : 0,
       heading: p.heading,

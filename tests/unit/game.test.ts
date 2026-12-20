@@ -55,14 +55,14 @@ describe('makeWave', () => {
 
 describe('Arsenal', () => {
   it('pistol: semi, magasin 12, tidak menembak saat ditahan', () => {
-    const a = new Arsenal();
+    const a = new Arsenal({ primary: 'pistol', secondary: 'smg', gear: 'frag' });
     expect(a.tryFire(0, true)).toBe('shot');
     expect(a.tryFire(1000, false)).toBe('semi-held');
     expect(a.tryFire(100, true)).toBe('cooldown');
     expect(a.cur.mag).toBe(11);
   });
   it('SMG menembak terus saat ditahan, sesuai laju', () => {
-    const a = new Arsenal();
+    const a = new Arsenal({ primary: 'pistol', secondary: 'smg', gear: 'frag' });
     a.select('smg');
     let shots = 0;
     for (let t = 0; t < 1000; t += 16) if (a.tryFire(t, t === 0) === 'shot') shots++;
@@ -70,8 +70,9 @@ describe('Arsenal', () => {
     expect(shots).toBeLessThanOrEqual(13);
   });
   it('kosong -> reload -> penuh', () => {
-    const a = new Arsenal();
-    a.select('rocket');
+    const a = new Arsenal({ primary: 'pistol', secondary: 'rocket', gear: 'frag' });
+    expect(a.select('smg')).toBe(false); // tidak dibawa
+    expect(a.select('rocket')).toBe(true);
     for (let i = 0; i < 3; i++) expect(a.tryFire(i * 2000, true)).toBe('shot');
     expect(a.tryFire(9000, true)).toBe('empty');
     expect(a.reload(9000)).toBe(true);
@@ -81,7 +82,7 @@ describe('Arsenal', () => {
     expect(a.cur.mag).toBe(3);
   });
   it('ganti senjata membatalkan reload', () => {
-    const a = new Arsenal();
+    const a = new Arsenal({ primary: 'pistol', secondary: 'smg', gear: 'frag' });
     a.tryFire(0, true);
     a.reload(10);
     a.select('smg');

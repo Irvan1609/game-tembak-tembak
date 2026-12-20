@@ -7,6 +7,8 @@ import type { WeaponClass } from '../data/balance';
 
 export type SfxId =
   | 'pistol' | 'smg' | 'rocket' | 'explosion'
+  | 'rifle' | 'marksman' | 'shotgun' | 'lmg'
+  | 'throw' | 'flashbang' | 'smokePop' | 'powerup' | 'crate' | 'tagged'
   | 'empty' | 'reload' | 'switch'
   | 'hit' | 'kill' | 'shieldHit' | 'shieldBreak' | 'shieldUp' | 'hurt'
   | 'aim' | 'ui';
@@ -63,7 +65,7 @@ export class Sfx {
   play(id: SfxId, pan = 0) {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
-    if (this.voices >= MAX_VOICES && id === 'smg') return; // SMG paling mudah memenuhi voice
+    if (this.voices >= MAX_VOICES && (id === 'smg' || id === 'lmg' || id === 'rifle')) return; // senjata otomatis paling mudah memenuhi voice
     const out = this.out(pan);
     const t = ctx.currentTime + 0.002;
     const jitter = 1 + (Math.random() - 0.5) * 0.08; // variasi pitch kecil agar tidak monoton
@@ -72,6 +74,16 @@ export class Sfx {
       case 'pistol': dur = this.pistol(out, t, jitter); break;
       case 'smg': dur = this.smg(out, t, jitter); break;
       case 'rocket': dur = this.rocket(out, t); break;
+      case 'rifle': dur = this.rifle(out, t, jitter); break;
+      case 'marksman': dur = this.marksman(out, t, jitter); break;
+      case 'shotgun': dur = this.shotgun(out, t, jitter); break;
+      case 'lmg': dur = this.lmg(out, t, jitter); break;
+      case 'throw': this.noiseBurst(out, t, { type: 'bandpass', f0: 600, f1: 2400, q: 1.5, gain: 0.35, attack: 0.03, decay: 0.18 }); dur = 0.22; break;
+      case 'flashbang': dur = this.flashbang(out, t); break;
+      case 'smokePop': this.noiseBurst(out, t, { type: 'lowpass', f0: 2500, f1: 300, q: 0.7, gain: 0.6, attack: 0.005, decay: 0.9 }); dur = 1; break;
+      case 'powerup': dur = this.tone(out, t, 'triangle', 520, 520, 0.08, 0.2) && this.tone(out, t + 0.08, 'triangle', 780, 780, 0.08, 0.2) && this.tone(out, t + 0.16, 'triangle', 1040, 1560, 0.2, 0.2) + 0.16; break;
+      case 'crate': dur = this.click(out, t, 900, 0.05, 0.4) && this.tone(out, t + 0.05, 'sine', 300, 1600, 0.4, 0.25) + 0.05; break;
+      case 'tagged': dur = this.tone(out, t, 'sawtooth', 440, 110, 0.6, 0.22); break;
       case 'explosion': dur = this.explosion(out, t); break;
       case 'empty': dur = this.click(out, t, 2600, 0.025, 0.35); break;
       case 'reload': dur = this.reload(out, t); break;
@@ -112,6 +124,44 @@ export class Sfx {
     this.noiseBurst(out, t, { type: 'highpass', f0: 1400 * j, f1: 1000, q: 0.7, gain: 0.55, attack: 0.001, decay: 0.05 });
     this.tone(out, t, 'square', 230 * j, 90, 0.035, 0.18);
     return 0.06;
+  }
+
+  /** Senapan: di antara pistol dan SMG, sedikit lebih berat. */
+  private rifle(out: AudioNode, t: number, j: number) {
+    this.noiseBurst(out, t, { type: 'bandpass', f0: 1900 * j, f1: 1100, q: 0.8, gain: 0.7, attack: 0.001, decay: 0.07 });
+    this.tone(out, t, 'sine', 140 * j, 60, 0.06, 0.5);
+    return 0.09;
+  }
+
+  /** Runduk: letupan panjang dengan gema. */
+  private marksman(out: AudioNode, t: number, j: number) {
+    this.noiseBurst(out, t, { type: 'bandpass', f0: 2600 * j, f1: 700, q: 0.7, gain: 1, attack: 0.001, decay: 0.2 });
+    this.tone(out, t, 'sine', 120 * j, 40, 0.22, 0.9);
+    this.noiseBurst(out, t + 0.12, { type: 'lowpass', f0: 1200, f1: 400, q: 0.5, gain: 0.25, attack: 0.02, decay: 0.4 });
+    return 0.55;
+  }
+
+  /** Shotgun: dentum lebar + kokang. */
+  private shotgun(out: AudioNode, t: number, j: number) {
+    this.noiseBurst(out, t, { type: 'lowpass', f0: 3200 * j, f1: 500, q: 0.6, gain: 1, attack: 0.001, decay: 0.22 });
+    this.tone(out, t, 'sine', 110 * j, 35, 0.2, 1);
+    this.click(out, t + 0.32, 1800, 0.03, 0.3);
+    this.click(out, t + 0.42, 1300, 0.03, 0.3);
+    return 0.48;
+  }
+
+  /** Senapan mesin: SMG yang lebih rendah dan berat. */
+  private lmg(out: AudioNode, t: number, j: number) {
+    this.noiseBurst(out, t, { type: 'bandpass', f0: 1200 * j, f1: 700, q: 0.8, gain: 0.6, attack: 0.001, decay: 0.06 });
+    this.tone(out, t, 'square', 150 * j, 60, 0.04, 0.2);
+    return 0.07;
+  }
+
+  /** Granat kilat: dentum + denging tinggi yang memudar. */
+  private flashbang(out: AudioNode, t: number) {
+    this.noiseBurst(out, t, { type: 'lowpass', f0: 4000, f1: 600, q: 0.6, gain: 0.9, attack: 0.001, decay: 0.3 });
+    this.tone(out, t + 0.05, 'sine', 3800, 3700, 1.8, 0.12);
+    return 1.9;
   }
 
   /** Peluncur roket: hentakan rendah + desis yang membuka filter. */

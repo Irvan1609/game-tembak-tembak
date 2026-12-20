@@ -1,7 +1,7 @@
 // Permainan bareng teman di sisi satu HP: kamera belakang + deteksi orang + senjata.
 // Penembak memutuskan "siapa yang kena" dari kotak orang di bidikan dan warna bajunya,
 // lalu melapor ke host; host yang menghitung damage dan tag.
-import { WEAPONS, PLAYER, type WeaponClass } from '../data/balance';
+import { GEAR, PLAYER, WEAPONS, type Loadout, type WeaponClass, type WeaponId } from '../data/balance';
 import { Arsenal } from '../game/weapons';
 import type { Hud } from '../ui/hud';
 import type { MuzzleFlash } from '../fx/muzzle-flash';
@@ -10,7 +10,7 @@ import { impact } from '../platform/haptics';
 import { signatureFromPixels, type ColorSig } from './color-sig';
 import { assign, bearingOf, ID, type Identity, type Memory, type Sighting } from './identify';
 import type { Detector, Person } from './detector';
-import type { LobbyPlayer, MatchEvent, MatchSnap, PlayerSnap } from './protocol';
+import { TEAM_LABEL, type Arm, type LobbyPlayer, type MatchConfig, type MatchEvent, type MatchSnap, type PlayerSnap, type Team } from './protocol';
 
 const DETECT_MIN_GAP_MS = 100;
 /** Jeda antar-deteksi minimal sekian kali durasi deteksi terakhir: HP lambat tidak kepanasan dan
@@ -19,7 +19,11 @@ const DETECT_LOAD_FACTOR = 1.5;
 /** Kotak orang dianggap masih ada sebentar setelah hilang dari deteksi (deteksi kadang berkedip). */
 const PERSON_HOLD_MS = 250;
 const HEAD_FRAC = 0.18;
-const TOL_PX: Record<WeaponClass, number> = { pistol: 8, smg: 10, rocket: 60 };
+/** Kelonggaran bidik (px) di sekitar kotak orang, per kelas senjata. */
+const TOL_PX: Record<WeaponClass, number> = { pistol: 8, smg: 10, rifle: 9, marksman: 6, shotgun: 14, lmg: 12, rocket: 60 };
+/** Granat ledak mengenai orang di sekitar bidikan dengan kelonggaran ini. */
+const GEAR_TOL_PX = 48;
+const armLabel = (w: Arm) => (w === 'frag' ? GEAR.frag.label : WEAPONS[w].label);
 const HINT_GAP_MS = 1500;
 
 export interface PvpDeps {
@@ -31,7 +35,12 @@ export interface PvpDeps {
   selfId: () => string;
   players: () => LobbyPlayer[];
   names: () => Record<string, string>;
-  reportHit: (target: string, weapon: WeaponClass, head: boolean) => void;
+  reportHit: (target: string, weapon: WeaponId, head: boolean) => void;
+  reportGear: (gear: Loadout['gear'], target: string | null) => void;
+  /** Senjata yang dibawa (milik sendiri, atau senjata dasar bila host memilih "Senjata setara"). */
+  loadout: () => Loadout;
+  config: () => MatchConfig;
+  teams: () => Record<string, Team>;
   /** Arah kompas HP ini (derajat), null bila tidak ada. */
   heading: () => number | null;
   sendHeading: (h: number | null) => void;
@@ -48,10 +57,13 @@ export class PvpGame {
   readonly center = document.createElement('div');
   readonly feed = document.createElement('ol');
   private hint = document.createElement('div');
+  /** Kartu layar penuh saat ditumbangkan: siapa yang menumbangkan, dengan senjata apa. */
+  readonly card = document.createElement('div');
   private ctx: CanvasRenderingContext2D;
   private sample = document.createElement('canvas');
   private sctx: CanvasRenderingContext2D;
   private arsenal = new Arsenal();
+  private cardUntil = 0;
   private trigger = false;
   private fresh = false;
   private aim = false;
@@ -87,7 +99,10 @@ export class PvpGame {
     this.feed.setAttribute('aria-label', 'Kejadian');
     this.hint.className = 'mp-hint';
     this.hint.setAttribute('role', 'status');
-    d.hud.el.append(this.feed, this.center, this.hint);
+    this.card.className = 'mp-tagcard';
+    this.card.setAttribute('role', 'alert');
+    this.card.hidden = true;
+    d.hud.el.append(this.feed, this.center, this.hint, this.card);
     d.hud.el.dataset.mode = 'mp';
     this.resize();
     addEventListener('resize', this.resize);
@@ -105,8 +120,8 @@ export class PvpGame {
     h.arrows.set([]);
     h.aim.set(false);
     h.crosshair.setAim(false);
-    h.crosshair.setWeapon('pistol');
-    this.arsenal = new Arsenal();
+    h.screenFx.clear();
+    this.arm();
     this.aim = false;
     this.trigger = this.fresh = false;
     this.people = [];
@@ -128,7 +143,20 @@ export class PvpGame {
     this.ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
     this.center.textContent = '';
     this.center.removeAttribute('data-kind');
+    this.card.hidden = true;
+    this.d.hud.screenFx.clear();
     document.body.removeAttribute('data-down');
+  }
+
+  /** Senjata baru (awal pertandingan dan setiap kembali ke arena). */
+  private arm() {
+    const gearLeft = this.running ? this.arsenal.gearLeft : null;
+    this.arsenal = new Arsenal(this.d.loadout());
+    // granat dihitung per pertandingan, bukan per nyawa
+    if (gearLeft !== null) this.arsenal.gearLeft = gearLeft;
+    this.d.hud.weapons.setSlots(this.arsenal.slots, this.arsenal.gear);
+    this.d.hud.crosshair.setWeapon(this.arsenal.def.cls);
+    this.d.hud.crosshair.setAim(this.aim);
   }
 
   dispose() {
@@ -138,6 +166,7 @@ export class PvpGame {
     this.feed.remove();
     this.center.remove();
     this.hint.remove();
+    this.card.remove();
     delete this.d.hud.el.dataset.mode;
   }
 
@@ -151,16 +180,40 @@ export class PvpGame {
     this.d.hud.crosshair.setAim(on);
     this.d.sfx.play('aim');
   }
-  selectWeapon(w: WeaponClass) {
+  selectWeapon(w: WeaponId) {
     if (!this.arsenal.select(w)) return;
-    this.d.hud.crosshair.setWeapon(w);
+    this.d.hud.crosshair.setWeapon(this.arsenal.def.cls);
     this.d.hud.crosshair.setAim(this.aim);
     this.d.sfx.play('switch');
     impact('light');
   }
+  selectSlot(n: number) {
+    const w = this.arsenal.slots[n];
+    if (w) this.selectWeapon(w);
+  }
   cycleWeapon() {
-    const o: WeaponClass[] = ['pistol', 'smg', 'rocket'];
-    this.selectWeapon(o[(o.indexOf(this.arsenal.active) + 1) % o.length]);
+    this.selectWeapon(this.arsenal.next());
+  }
+  /** Lempar granat. Ledak: mengenai lawan di bidikan. Kilat dan asap: terlihat di layar semua orang. */
+  throwGear() {
+    const me = this.me();
+    if (this.snap?.phase !== 'playing' || !me?.alive) return;
+    if (!this.arsenal.throwGear(performance.now())) {
+      this.d.sfx.play('empty');
+      return;
+    }
+    const g = this.arsenal.gear;
+    this.d.sfx.play('throw');
+    impact('medium');
+    let target: string | null = null;
+    if (g === 'frag') {
+      this.d.flash.fire('rocket', { x: innerWidth / 2, y: innerHeight / 2 });
+      this.d.sfx.play('explosion');
+      const hit = this.pick({ x: innerWidth / 2, y: innerHeight / 2 }, GEAR_TOL_PX);
+      if (hit) target = this.whoIs(hit.person);
+      if (target) this.d.hud.crosshair.hit(false);
+    }
+    this.d.reportGear(g, target);
   }
   reload() {
     if (this.arsenal.reload(performance.now())) this.d.sfx.play('reload');
@@ -196,25 +249,40 @@ export class PvpGame {
             impact('medium');
           }
           break;
+        case 'gear': {
+          const g = GEAR[e.gear];
+          if (e.by !== self) this.addFeed(`${this.name(e.by)} melempar ${g.label.toLowerCase()}`, false);
+          if (e.gear === 'flash') {
+            // seperti aslinya di dunia nyata: semua yang melihat ikut silau, termasuk pelempar (lebih singkat)
+            h.screenFx.flash(e.by === self ? Math.round(g.effectMs * 0.5) : g.effectMs);
+            sfx.play('flashbang');
+            impact('heavy');
+          } else if (e.gear === 'smoke') {
+            h.screenFx.smoke(g.effectMs);
+            sfx.play('smokePop');
+          }
+          break;
+        }
         case 'tag':
-          this.addFeed(`${this.name(e.by)} menumbangkan ${this.name(e.target)}`, e.by === self || e.target === self);
+          this.addFeed(`${this.name(e.by)} menumbangkan ${this.name(e.target)} · ${armLabel(e.weapon)}`, e.by === self || e.target === self);
           if (e.by === self) {
             h.crosshair.hit(true);
             sfx.play('kill');
             h.banner.show(`${this.name(e.target)} tumbang`, '+1 tag', 'clear', 1600);
             impact('heavy');
           } else if (e.target === self) {
-            sfx.play('explosion');
+            sfx.play('tagged');
             impact('heavy');
             this.trigger = false;
+            this.showCard(e.by, e.weapon);
           }
           break;
         case 'respawn':
           if (e.id === self) {
             h.banner.show('Kembali ke arena', 'Perisai penuh', 'info', 1400);
             sfx.play('shieldUp');
-            this.arsenal = new Arsenal();
-            this.d.hud.crosshair.setWeapon('pistol');
+            this.card.hidden = true;
+            this.arm();
           }
           break;
         case 'left':
@@ -222,6 +290,25 @@ export class PvpGame {
           break;
       }
     }
+  }
+
+  private showCard(by: string, w: Arm) {
+    const life = this.d.config().life;
+    this.card.innerHTML = '';
+    const k = document.createElement('p');
+    k.className = 'mp-tagcard__k';
+    k.textContent = 'Ditumbangkan oleh';
+    const n = document.createElement('p');
+    n.className = 'mp-tagcard__n';
+    n.textContent = this.name(by);
+    const m = document.createElement('p');
+    m.className = 'mp-tagcard__m';
+    m.textContent = `${armLabel(w)}${life ? ' · kamu keluar sampai pertandingan selesai' : ''}`;
+    const t = document.createElement('p');
+    t.className = 'mp-tagcard__t';
+    this.card.append(k, n, m, t);
+    this.card.hidden = false;
+    this.cardUntil = life ? Infinity : performance.now() + 3000;
   }
 
   private addFeed(text: string, mine: boolean) {
@@ -298,7 +385,7 @@ export class PvpGame {
     const me = this.me();
     const canShoot = this.snap?.phase === 'playing' && !!me?.alive;
     if (this.arsenal.tick(now)) this.d.sfx.play('reload');
-    if (canShoot && (this.trigger || this.fresh)) {
+    if (canShoot && (this.trigger || this.fresh || this.arsenal.burstPending)) {
       const r = this.arsenal.tryFire(now, this.fresh);
       if (r === 'shot') this.fire();
       else if (r === 'empty' && this.fresh) {
@@ -307,6 +394,7 @@ export class PvpGame {
       }
     }
     this.fresh = false;
+    if (!this.card.hidden && now > this.cardUntil) this.card.hidden = true;
     this.draw();
     this.syncHud(now, me);
   };
@@ -317,41 +405,65 @@ export class PvpGame {
   }
 
   private fire() {
-    const w = this.arsenal.active;
+    const def = this.arsenal.def, w = this.arsenal.active, cls = def.cls;
     this.stats.shots++;
     const sp = this.spreadPx();
-    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * sp;
-    const shot: Shot = { x: innerWidth / 2 + Math.cos(a) * r, y: innerHeight / 2 + Math.sin(a) * r };
-    this.d.sfx.shot(w);
-    this.d.hud.crosshair.kick(w === 'rocket' ? 10 : w === 'smg' ? 3 : 6);
-    impact(w === 'rocket' ? 'heavy' : w === 'smg' ? 'light' : 'medium');
-    this.d.flash.fire(w, shot);
-    if (w === 'rocket') this.d.sfx.play('explosion');
+    // senapan tabur: banyak butir; orang yang paling banyak kena butir dihitung, satu laporan per tembakan
+    const shots: Shot[] = [];
+    for (let i = 0; i < (def.pellets ?? 1); i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * sp;
+      shots.push({ x: innerWidth / 2 + Math.cos(a) * r, y: innerHeight / 2 + Math.sin(a) * r });
+    }
+    this.d.sfx.shot(cls);
+    this.d.hud.crosshair.kick(def.recoil);
+    impact(cls === 'rocket' || cls === 'shotgun' || cls === 'marksman' ? 'heavy' : cls === 'smg' || cls === 'lmg' ? 'light' : 'medium');
+    this.d.flash.fire(cls, shots[0]);
+    if (cls === 'rocket') this.d.sfx.play('explosion');
 
-    const hit = this.pick(shot, TOL_PX[w]);
-    if (!hit) return;
-    if (hit.person.testId) {
-      if (this.candidates().some((c) => c.id === hit.person.testId)) this.confirm(hit.person.testId, w, hit.head);
+    const tally = new Map<Person, { n: number; head: boolean }>();
+    for (const sh of shots) {
+      const h = this.pick(sh, TOL_PX[cls]);
+      if (!h) continue;
+      const t = tally.get(h.person) ?? { n: 0, head: false };
+      t.n++;
+      t.head ||= h.head;
+      tally.set(h.person, t);
+    }
+    const best = [...tally].sort((a, b) => b[1].n - a[1].n)[0];
+    if (!best) return;
+    const [person, { head }] = best;
+    if (person.testId) {
+      if (this.candidates().some((c) => c.id === person.testId)) this.confirm(person.testId, w, head);
       return;
     }
-    // cocokkan ulang semua orang di layar sekarang, lalu ambil hasil untuk orang yang kena
+    const id = this.whoIs(person, true);
+    if (id) this.confirm(id, w, head);
+  }
+
+  /** Siapa orang ini? Dicocokkan ulang dengan semua orang di layar. hint = tampilkan alasan bila tidak yakin. */
+  private whoIs(person: Person, hint = false): string | null {
+    if (person.testId) return this.candidates().some((c) => c.id === person.testId) ? person.testId : null;
     const now = performance.now();
     this.identify(now);
-    const got = this.ids.get(hit.person);
+    const got = this.ids.get(person);
     const m = got?.id ?? { kind: 'none' as const };
     if (m.kind === 'match') {
       if (got?.bearing != null) this.memory.set(m.id, { bearing: got.bearing, at: now });
-      this.confirm(m.id, w, hit.head);
-    } else if (m.kind === 'ambiguous') this.showHint(`Tidak yakin: ${this.name(m.ids[0])} atau ${this.name(m.ids[1])}?`);
-    else this.showHint('Orang ini tidak dikenali sebagai pemain');
+      return m.id;
+    }
+    if (!hint) return null;
+    if (m.kind === 'ambiguous') this.showHint(`Tidak yakin: ${this.name(m.ids[0])} atau ${this.name(m.ids[1])}?`);
+    else this.showHint('Orang ini tidak dikenali sebagai lawan');
+    return null;
   }
 
-  /** Lawan yang masih hidup, dengan warna baju (lobby) dan arah kompas terbaru (host). */
+  /** Lawan yang masih hidup (rekan setim tidak), dengan warna baju (lobby) dan arah kompas terbaru (host). */
   private candidates() {
     const self = this.d.selfId();
     const snap = new Map(this.snap?.players.map((p) => [p.id, p]));
+    const teams = this.d.config().mode === 'teams' ? this.d.teams() : null;
     return this.d.players()
-      .filter((p) => p.id !== self && snap.get(p.id)?.alive)
+      .filter((p) => p.id !== self && snap.get(p.id)?.alive && (!teams || teams[p.id] !== teams[self]))
       .map((p) => ({ id: p.id, sig: p.sig, heading: snap.get(p.id)?.heading ?? null }));
   }
 
@@ -375,7 +487,7 @@ export class PvpGame {
     });
   }
 
-  private confirm(id: string, w: WeaponClass, head: boolean) {
+  private confirm(id: string, w: WeaponId, head: boolean) {
     this.stats.hits++;
     this.d.reportHit(id, w, head);
     this.d.hud.crosshair.hit(false);
@@ -470,8 +582,11 @@ export class PvpGame {
     const a = this.arsenal, def = a.def, st = a.cur;
     const reloading = a.isReloading(now), p = a.reloadProgress(now);
     h.weapons.setActive(a.active);
-    for (const [k, ws] of Object.entries(a.state) as [WeaponClass, typeof st][])
+    for (const k of a.slots) {
+      const ws = a.state[k];
       h.weapons.setAmmo(k, ws.mag, k === a.active && reloading ? 'reloading' : ws.mag === 0 ? 'empty' : 'ready');
+    }
+    h.weapons.setGear(a.gearLeft);
     h.ammo.set(st.mag, def.magazine, reloading ? 'reloading' : st.mag === 0 ? 'empty' : st.mag <= Math.ceil(def.magazine * 0.25) ? 'low' : 'ok');
     h.fire.setState(reloading ? 'reloading' : st.mag === 0 ? 'empty' : def.fireMode === 'auto' ? 'auto' : 'semi');
     h.fire.setReloadProgress(p);
@@ -481,9 +596,22 @@ export class PvpGame {
     if (s) {
       const remain = Math.max(0, s.remainingMs - (s.phase === 'playing' ? since : 0));
       const mm = Math.floor(remain / 60000), ss = Math.floor((remain % 60000) / 1000);
-      const ranked = [...s.players].sort((x, y) => y.tags - x.tags || x.downs - y.downs);
-      const rank = ranked.findIndex((x) => x.id === me?.id) + 1;
-      h.wave.setText('Sisa waktu', `${mm}:${String(ss).padStart(2, '0')}`, rank ? `peringkat ${rank} dari ${ranked.length}` : '');
+      const cfg = this.d.config(), time = `${mm}:${String(ss).padStart(2, '0')}`;
+      if (cfg.mode === 'teams') {
+        const teams = this.d.teams(), mine = teams[this.d.selfId()] ?? 0, tt = [0, 0], alive = [0, 0];
+        for (const p of s.players) {
+          tt[teams[p.id] ?? 0] += p.tags;
+          if (!p.out) alive[teams[p.id] ?? 0]++;
+        }
+        const other = (1 - mine) as Team;
+        h.wave.setText(TEAM_LABEL[mine], time, cfg.life ? `bertahan ${alive[mine]} lawan ${alive[other]}` : `${tt[mine]} lawan ${tt[other]} tag`);
+      } else if (cfg.life) {
+        h.wave.setText('Satu nyawa', time, `${s.players.filter((p) => !p.out).length} masih bertahan`);
+      } else {
+        const ranked = [...s.players].sort((x, y) => y.tags - x.tags || x.downs - y.downs);
+        const rank = ranked.findIndex((x) => x.id === me?.id) + 1;
+        h.wave.setText('Sisa waktu', time, rank ? `peringkat ${rank} dari ${ranked.length}` : '');
+      }
       h.score.set(me?.tags ?? 0, 'Tag');
     }
 
@@ -492,6 +620,9 @@ export class PvpGame {
     if (s?.phase === 'countdown') {
       text = String(Math.max(1, Math.ceil((s.startsInMs - since) / 1000)));
       kind = 'count';
+    } else if (me?.out) {
+      text = 'Keluar · tunggu pertandingan selesai';
+      kind = 'down';
     } else if (me && !me.alive) {
       const sec = Math.max(1, Math.ceil((me.respawnInMs - since) / 1000));
       text = `Tumbang · kembali dalam ${sec}`;
@@ -501,6 +632,14 @@ export class PvpGame {
       kind = 'protect';
     }
     document.body.toggleAttribute('data-down', kind === 'down');
+    // kartu tumbang tampil: hitung mundur pindah ke kartu, supaya tidak bertumpuk
+    if (!this.card.hidden) {
+      const t = this.card.querySelector('.mp-tagcard__t');
+      const ct = kind === 'down' && !me?.out ? text.replace(/^Tumbang · /, '') : '';
+      if (t && t.textContent !== ct) t.textContent = ct;
+      text = '';
+      kind = '';
+    }
     if (this.center.textContent !== text) this.center.textContent = text;
     if (kind) this.center.dataset.kind = kind;
     else this.center.removeAttribute('data-kind');
@@ -509,7 +648,7 @@ export class PvpGame {
   /** Untuk tes e2e. */
   get debug() {
     return {
-      people: this.people, arsenal: this.arsenal, snap: this.snap, weapon: WEAPONS[this.arsenal.active].id,
+      people: this.people, arsenal: this.arsenal, snap: this.snap, weapon: this.arsenal.active, card: this.card.hidden ? null : this.card.textContent,
       memory: Object.fromEntries(this.memory),
       labels: this.people.map((p) => { const r = this.ids.get(p)?.id; return r?.kind === 'match' ? r.id : r?.kind ?? null; }),
     };

@@ -3,7 +3,7 @@ import { test, expect, startRun, state } from './fixtures';
 
 test.describe('F01 mulai main', () => {
   test('F01-H1 jalur mulus: kamera + sensor, 3 klik sampai bermain', async ({ page, axe }) => {
-    await page.goto('/');
+    await page.goto('/game/');
     await expect(page.getByRole('heading', { name: 'KITAR' })).toBeVisible();
     await axe('S01 beranda');
     await page.getByRole('button', { name: 'Main', exact: true }).click();
@@ -24,7 +24,7 @@ test.describe('F01 mulai main', () => {
   test.describe('kamera ditolak', () => {
   test.use({ camera: 'denied' });
   test('F01-N1 kamera ditolak: pesan jelas + main tanpa kamera', async ({ page, axe }) => {
-    await page.goto('/');
+    await page.goto('/game/');
     await page.getByRole('button', { name: 'Main', exact: true }).click();
     await page.getByRole('button', { name: 'Izinkan' }).click();
     await expect(page.getByRole('alert')).toContainText('Kamera tidak aktif');
@@ -40,7 +40,7 @@ test.describe('F01 mulai main', () => {
   test.describe('sensor gerak ditolak', () => {
     test.use({ motion: 'denied' });
     test('F01-N2 beralih ke mode seret dan tetap bisa main', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/game/');
       await page.getByRole('button', { name: 'Main', exact: true }).click();
       await page.getByRole('button', { name: 'Izinkan' }).click();
       await page.getByRole('button', { name: 'Lanjut' }).click();
@@ -73,20 +73,20 @@ test.describe('F01 mulai main', () => {
 
   test('F01-E2 dibuka lewat http: peringatan di beranda', async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
-    await page.goto('/');
+    await page.goto('/game/');
     await expect(page.getByRole('note').filter({ hasText: 'Kamera tidak bisa dipakai di alamat ini' })).toBeVisible();
   });
 
   test('F01-E3 browser di dalam aplikasi: saran buka di Chrome/Safari', async ({ browser }) => {
     const ctx = await browser.newContext({ userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140 Mobile Instagram 300.0', ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
-    await page.goto('/');
+    await page.goto('/game/');
     await expect(page.getByRole('note').filter({ hasText: 'Sebaiknya buka di Chrome atau Safari' })).toBeVisible();
     await ctx.close();
   });
 
   test('F01-E4 @desktop hanya keyboard sampai bermain', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/game/');
     await expect(page.getByRole('button', { name: 'Main', exact: true })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Izinkan' })).toBeFocused();
@@ -99,7 +99,7 @@ test.describe('F01 mulai main', () => {
   });
 
   test('F01-E5 tombol Kembali di layar izin', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/game/');
     await page.getByRole('button', { name: 'Main', exact: true }).click();
     await page.getByRole('button', { name: 'Kembali' }).click();
     await expect(page.getByRole('button', { name: 'Main', exact: true })).toBeVisible();
@@ -116,7 +116,7 @@ test.describe('F01 mulai main', () => {
     test(`F01-E7 tanpa scroll horizontal di ${w}px`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-      await page.goto('/');
+      await page.goto('/game/');
       expect(await noOverflow()).toBe(true);
       await page.getByRole('button', { name: 'Main', exact: true }).click();
       expect(await noOverflow()).toBe(true);

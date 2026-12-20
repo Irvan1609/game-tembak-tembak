@@ -16,6 +16,10 @@ interface FlashStyle {
 const STYLES: Record<WeaponClass, FlashStyle> = {
   pistol: { radius: 46, spikes: 5, lifeMs: 70, tracer: true, smoke: 0, screenGlow: 0.10, shake: true },
   smg: { radius: 32, spikes: 4, lifeMs: 45, tracer: true, smoke: 0, screenGlow: 0.05, shake: false },
+  rifle: { radius: 38, spikes: 5, lifeMs: 55, tracer: true, smoke: 0, screenGlow: 0.07, shake: false },
+  marksman: { radius: 60, spikes: 6, lifeMs: 90, tracer: true, smoke: 1, screenGlow: 0.14, shake: true },
+  shotgun: { radius: 75, spikes: 8, lifeMs: 100, tracer: true, smoke: 3, screenGlow: 0.18, shake: true },
+  lmg: { radius: 36, spikes: 5, lifeMs: 50, tracer: true, smoke: 0, screenGlow: 0.06, shake: false },
   rocket: { radius: 90, spikes: 7, lifeMs: 140, tracer: false, smoke: 7, screenGlow: 0.22, shake: true },
 };
 
@@ -42,6 +46,10 @@ export class MuzzleFlash {
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** 1 = normal. Nilai kecil (mis. 0.05) = gerak lambat, untuk meninjau efek di halaman desain. */
   timeScale = 1;
+  /** Warna jejak peluru dari kosmetik (hex); null = warna kilatan bawaan. */
+  tracer: string | null = null;
+  /** Pengaturan "Kurangi kilat terang": kilatan dan cahaya layar diredupkan. */
+  soft = false;
 
   constructor(private colors: FlashColors, private shakeTarget?: HTMLElement) {
     this.canvas.className = 'fx-canvas';
@@ -74,10 +82,10 @@ export class MuzzleFlash {
     const w = innerWidth, h = innerHeight;
     const ox = w / 2 + (Math.random() - 0.5) * 8;
     const oy = h - s.radius * 0.35;
-    const scale = this.reduced ? 0.6 : 1;
+    const scale = this.reduced || this.soft ? 0.6 : 1;
     const r = s.radius * (0.85 + Math.random() * 0.3) * scale;
     this.fx.push({ kind: 'flash', born: now, life: s.lifeMs, x: ox, y: oy, r, rot: Math.random() * Math.PI, spikes: s.spikes, vx: 0, vy: 0 });
-    if (s.screenGlow > 0) this.fx.push({ kind: 'glow', born: now, life: s.lifeMs * 1.6, x: ox, y: oy, r: s.screenGlow * scale, rot: 0, spikes: 0, vx: 0, vy: 0 });
+    if (s.screenGlow > 0 && !this.soft) this.fx.push({ kind: 'glow', born: now, life: s.lifeMs * 1.6, x: ox, y: oy, r: s.screenGlow * scale, rot: 0, spikes: 0, vx: 0, vy: 0 });
     if (s.tracer) {
       const t = target ?? { x: w / 2, y: h / 2 };
       this.fx.push({ kind: 'tracer', born: now, life: 60, x: ox, y: oy - r * 0.3, r: 0, rot: 0, spikes: 0, vx: 0, vy: 0, tx: t.x, ty: t.y });
@@ -176,7 +184,7 @@ export class MuzzleFlash {
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'round';
-    c.strokeStyle = this.rgba(this.colors.mid, 0.9 * (1 - t));
+    c.strokeStyle = this.rgba(this.tracer ?? this.colors.mid, 0.9 * (1 - t));
     c.lineWidth = 3;
     c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke();
     c.strokeStyle = this.rgba(this.colors.core, 1 - t);

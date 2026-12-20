@@ -76,9 +76,13 @@ export { expect };
 // ---------------------------------------------------------------- alur
 
 /** S01 → S02 → S03 → S05. Mengembalikan setelah game berjalan. */
-export async function startRun(page: Page, opts: { noCamera?: boolean } = {}) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Main', exact: true }).click();
+export async function startRun(
+  page: Page,
+  opts: { noCamera?: boolean; practice?: boolean; loadout?: { primary: string; secondary: string; gear: string } } = {},
+) {
+  await page.goto('/game/');
+  if (opts.loadout) await page.evaluate((l) => { (window as any).__app.save.progress.loadout = l; }, opts.loadout);
+  await page.getByRole('button', { name: opts.practice ? 'Latihan' : 'Main', exact: true }).click();
   await page.getByRole('button', { name: 'Izinkan' }).click();
   if (opts.noCamera) await page.getByRole('button', { name: /Main tanpa kamera/ }).click();
   else {

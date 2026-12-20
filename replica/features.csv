@@ -18,23 +18,23 @@ Penghitung amunisi dan reload,weapons,should,partial,yes,"reload otomatis saat k
 Senjata Pistol (semi-otomatis),weapons,must,yes,yes,stat dirancang sendiri; nama baru
 Senjata SMG (otomatis tahan tombol),weapons,must,yes,yes,stat dirancang sendiri; nama baru
 Senjata Peluncur Roket (proyektil + ledakan area),weapons,must,yes,yes,"roket 3D, splash 2,5 m, melukai diri bila terlalu dekat"
-Ganti senjata saat bermain,weapons,must,partial,yes,"HUD, tombol 1/2/3, Q"
-Pilih senjata awal sebelum run,weapons,could,yes,no,S04 belum dibuat; run selalu mulai dengan pistol
+Ganti senjata saat bermain,weapons,must,partial,yes,"dua slot (utama + cadangan) seperti aslinya: ketuk ikon, tombol 1/2, Q; granat di tombol G"
+Pilih senjata awal sebelum run,weapons,could,yes,yes,S12 Gudang senjata: pasang senjata ke slot 1/2 dan pilih granat; dipakai solo dan bareng teman
 Mode Solo melawan gelombang drone,solo,must,yes,yes,dites otomatis sampai gelombang 6
-Beberapa jenis drone dengan perilaku berbeda,solo,must,yes,yes,"3 jenis: ringan (menukik), penembak (mengitari + menembak), lapis baja (lambat, badan 50%)"
+Beberapa jenis drone dengan perilaku berbeda,solo,must,yes,yes,"5 jenis: ringan, penembak, lapis baja, penyeruduk (ancang-ancang lalu menyeruduk), penyergap (muncul dari belakang, tembakan beruntun); berpasangan dari gelombang 2"
 Drone menyerang pemain (mengurangi darah),solo,must,partial,yes,tabrakan + peluru yang bisa ditembak jatuh
 Titik lemah drone (damage berlipat),solo,should,yes,yes,"mata 2-2,5x, skor 1,5x"
 Gelombang makin sulit,solo,must,yes,yes,"jumlah, campuran jenis, jarak spawn 360 derajat bertahap; balance belum diuji manusia"
 Boss setiap beberapa gelombang dengan bar darah,solo,must,yes,yes,"tiap 5 gelombang, HP naik per kemunculan"
-Beberapa boss dengan pola serangan berbeda,solo,should,yes,partial,1 desain boss: tembakan beruntun + memanggil drone + mode marah <50%
-Power-up setelah boss kalah (level I-III),solo,should,yes,partial,S07 belum ada; boss memberi +40 darah dan perisai penuh
-Gelombang tanpa akhir setelah semua boss,solo,could,yes,yes,gelombang tak terbatas; boss terus kembali tiap 5
-Helper drone dari power-up,solo,could,yes,no,
+Beberapa boss dengan pola serangan berbeda,solo,should,yes,yes,"7 boss buatan sendiri (Penjaga, Hujan Baja, Pelontar, Kembar, Bayangan, Pemecah, Penyeruduk Raksasa); tiap boss sekali per run, urutan diacak; semua diuji sampai tumbang dengan bot"
+Power-up setelah boss kalah (level I-III),solo,should,yes,yes,"S07: pilih 1 dari 3 setelah boss (ketuk atau 1-3); 7 power-up level I-III: Tambal, Kejut, Mata Tajam, Sahabat, Tembus, Serpih, Peti Suplai"
+Gelombang tanpa akhir setelah semua boss,solo,could,yes,yes,"setelah 7 boss: gelombang Overcharge (drone lebih tebal dan cepat, tingkat naik tiap 5 gelombang); boss acak kembali"
+Helper drone dari power-up,solo,could,yes,yes,"power-up Sahabat: drone pembantu menembak drone terdekat, makin cepat per level"
 Game over dan ringkasan run,solo,must,partial,yes,S09
 Main lagi 1 klik,solo,must,partial,yes,"1 klik ""Satu ronde lagi"" langsung bermain, arah depan dipertahankan (diuji F04-H2)"
 Jeda otomatis saat tab disembunyikan,solo,must,partial,yes,visibilitychange + tombol back Android
 Efek suara tembakan per senjata,audio,must,partial,yes,sintesis Web Audio; belum didengar di HP
-Efek suara ledakan / kena / drone / boss,audio,should,partial,partial,"ledakan, kena, hancur, perisai; belum ada dengung drone"
+Efek suara ledakan / kena / drone / boss,audio,should,partial,partial,"ledakan, kena, hancur, perisai, granat, power-up, peti, tumbang; belum ada dengung drone"
 Suara terarah (posisi drone di 360),audio,could,partial,partial,"stereo pan kiri-kanan, belum 3D"
 Getaran saat menembak / kena,audio,could,partial,yes,@capacitor/haptics; tidak ada di iOS Safari
 Pengaturan volume sensitivitas getar,settings,should,partial,yes,"S10: volume, getar, kidal, kamera, FOV, kepekaan seret"
@@ -43,15 +43,22 @@ Fallback desktop (drag mouse untuk membidik),platform,should,no,yes,seret + tomb
 Mode tanpa kamera (latar gelap) bila izin ditolak,platform,should,no,yes,tambahan klon
 Tutorial singkat pegang HP dan putar,onboarding,should,partial,partial,instruksi di S03 dan banner gelombang 1; belum ada tutorial interaktif
 Bisa dipasang sebagai PWA,platform,could,no,no,tambahan klon
-Multiplayer Free For All dan Teams,multiplayer,could,yes,partial,"Free For All 2-6 pemain: room PeerJS (WebRTC), host memutuskan damage/tag/respawn, deteksi orang MediaPipe di HP + warna baju untuk mengenali target. Teams belum."
+Multiplayer Free For All dan Teams,multiplayer,could,yes,yes,"Bebas 2-6 pemain atau Dua tim (Biru/Jingga, tanpa tembak rekan); aturan Kejar tag atau Satu nyawa (yang terakhir bertahan menang, perisai pulih lebih cepat); host memilih Senjata masing-masing atau Senjata setara; PeerJS + deteksi orang MediaPipe + warna baju + kompas"
 Room dengan kode dan deteksi skuad terdekat,multiplayer,could,yes,partial,"kode room 4 huruf; deteksi skuad terdekat tidak dibuat (butuh lokasi), cukup bacakan kode"
-Tag Card saat menandai pemain lain,multiplayer,could,yes,partial,"feed ""A menumbangkan B"" + banner; tanpa kartu profil"
+Tag Card saat menandai pemain lain,multiplayer,could,yes,yes,"kartu layar penuh ""Ditumbangkan oleh <nama>"" + senjata + hitung mundur; podium tiga besar di hasil; tanpa kartu profil yang bisa dihias"
 Hit detection pemain manusia dan sensor kedalaman,ar,could,yes,skip,sistem milik original (rahasia dagang ToS 9)
-23 senjata dengan tingkat kelangkaan,weapons,could,yes,skip,di luar slice; klon cukup 3 kelas
+Banyak senjata dengan tingkat kelangkaan,weapons,could,yes,partial,"12 senjata buatan sendiri di 7 kelas (pistol, SMG, senapan, runduk, shotgun, senapan mesin, roket) dengan 4 kelangkaan; dibeli dengan kredit dari bermain"
 Gunsmith (parts senjata),progression,could,yes,skip,di luar slice
-Mata uang dalam game,economy,could,yes,skip,di luar slice; nama milik original
+Mata uang dalam game,economy,could,yes,yes,kredit (nama sendiri) didapat dari main solo dan bareng teman; hanya lokal; tidak bisa dibeli dengan uang
 Battle pass musiman,economy,could,yes,skip,di luar slice; nama milik original
-Supply drop,economy,could,yes,skip,di luar slice
+Peti hadiah dari bermain,economy,could,yes,yes,"peti suplai dari bermain (maks 10 sehari), tidak dijual; isi kosmetik (jejak peluru, warna bidikan) dengan peluang tertulis; duplikat jadi kredit"
 Pembelian dalam aplikasi dan iklan berhadiah,economy,could,yes,skip,di luar slice
 Akun dan papan peringkat online,progression,could,yes,skip,di luar slice; klon pakai skor lokal
 Nama aset dan suara original,brand,could,yes,skip,milik original; semua dibuat baru
+"Granat: ledak, kilat, asap (3 per main)",weapons,should,yes,yes,"ledak = area damage; kilat = layar semua orang memutih + drone lumpuh; asap = kabut, musuh sulit membidik; di bareng teman efeknya tampil di semua HP"
+"Senapan tabur, burst 3, senapan runduk",weapons,should,yes,yes,"butir tabur, burst 3 peluru per ketukan, zoom 3x; recoil per senjata"
+Mode latihan,solo,should,yes,yes,"tombol Latihan: tidak bisa kalah, tanpa skor/kredit, keluar = ringkasan"
+Pangkat dari kemenangan bareng teman,progression,could,yes,yes,"Rekrut, Perunggu, Perak, Emas, Neon (lokal)"
+Kosmetik: warna jejak peluru dan bidikan,progression,could,yes,yes,dari peti; hanya warna token desain
+Pengaturan keamanan: kurangi kilat terang,settings,should,yes,yes,kilat granat dan kilatan tembak dibuat redup
+Aturan pertandingan dari host (senjata setara),multiplayer,could,yes,yes,"""Senjata setara"": semua memakai senjata dasar, host menolak senjata lain"

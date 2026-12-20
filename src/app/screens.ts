@@ -17,9 +17,15 @@ export const on = (root: HTMLElement, sel: string, f: () => void) => root.queryS
 // ------------------------------------------------------------------ S01 Beranda
 export function homeScreen(o: {
   best: BestScore | undefined;
+  credits: number;
+  rank: string;
+  crates: number;
   warnings: { kind: 'warn' | 'error'; title: string; body: string }[];
   onPlay: () => void;
+  onPractice: () => void;
   onMultiplayer: () => void;
+  onArmory: () => void;
+  onLocker: () => void;
   onScores: () => void;
   onSettings: () => void;
 }) {
@@ -29,10 +35,16 @@ export function homeScreen(o: {
         <h1 class="title" id="t-home"><img class="logo" src="${import.meta.env.BASE_URL}brand/kitar-logo.svg" alt="${esc(GAME_NAME)}" width="300" height="100" /></h1>
         <p class="subtitle">Drone datang dari segala arah. Putar badan, halau semuanya.</p>
         ${o.best ? `<p class="best">Skor terbaik <b>${fmt(o.best.score)}</b> · gelombang ${o.best.wave}</p>` : ''}
+        <p class="best">${esc(o.rank)} · Kredit <b>${fmt(o.credits)}</b></p>
         <div class="stack warnings"></div>
         <button class="btn btn--primary btn--big" data-a="play" type="button">Main</button>
         <button class="btn btn--big" data-a="mp" type="button">Main bareng teman</button>
         <div class="row">
+          <button class="btn" data-a="armory" type="button">Gudang senjata</button>
+          <button class="btn" data-a="locker" type="button">Loker${o.crates ? ` <span class="badge">${o.crates}</span>` : ''}</button>
+        </div>
+        <div class="row">
+          <button class="btn" data-a="practice" type="button">Latihan</button>
           <button class="btn" data-a="scores" type="button">Skor</button>
           <button class="btn" data-a="settings" type="button">Pengaturan</button>
         </div>
@@ -42,6 +54,9 @@ export function homeScreen(o: {
   for (const x of o.warnings) w.append(el(`<div class="notice" data-kind="${x.kind}" role="note"><strong>${esc(x.title)}</strong>${esc(x.body)}</div>`));
   on(root, '[data-a=play]', o.onPlay);
   on(root, '[data-a=mp]', o.onMultiplayer);
+  on(root, '[data-a=practice]', o.onPractice);
+  on(root, '[data-a=armory]', o.onArmory);
+  on(root, '[data-a=locker]', o.onLocker);
   on(root, '[data-a=scores]', o.onScores);
   on(root, '[data-a=settings]', o.onSettings);
   return root;
@@ -139,21 +154,24 @@ export function pauseScreen(o: { onResume: () => void; onRecalibrate: () => void
 }
 
 // ------------------------------------------------------------------ S09 Hasil
-export function gameOverScreen(o: { stats: RunStats; record: boolean; onAgain: () => void; onHome: () => void }) {
+export function gameOverScreen(o: { stats: RunStats; record: boolean; credits: number; crates: number; onAgain: () => void; onHome: () => void }) {
   const s = o.stats;
   const acc = s.shots ? Math.round((s.hits / s.shots) * 100) : 0;
   const min = Math.floor(s.durationMs / 60000), sec = Math.floor((s.durationMs % 60000) / 1000);
   const root = el(`
     <section class="screen" aria-labelledby="t-over">
       <div class="panel">
-        <h2 class="h2" id="t-over">Pertahananmu jebol</h2>
+        <h2 class="h2" id="t-over">${s.practice ? 'Latihan selesai' : 'Pertahananmu jebol'}</h2>
         ${o.record ? '<p class="record">Rekor baru!</p>' : ''}
         <dl class="stats">
           <div class="stat"><dt>Skor</dt><dd>${fmt(s.score)}</dd></div>
           <div class="stat"><dt>Gelombang</dt><dd>${s.wave}</dd></div>
           <div class="stat"><dt>Drone hancur</dt><dd>${fmt(s.kills)}</dd></div>
           <div class="stat"><dt>Akurasi</dt><dd>${acc}%</dd></div>
+          ${s.bosses ? `<div class="stat"><dt>Boss tumbang</dt><dd>${s.bosses}</dd></div>` : ''}
         </dl>
+        ${o.credits || o.crates ? `<p class="reward">+${fmt(o.credits)} kredit${o.crates ? ` · +${o.crates} peti suplai` : ''}</p>` : ''}
+        ${s.practice ? '<p class="p" style="text-align:center">Skor latihan tidak dicatat.</p>' : ''}
         <p class="p" style="text-align:center">Bertahan ${min} menit ${sec} detik</p>
         <button class="btn btn--primary btn--big" data-a="again" type="button">Satu ronde lagi</button>
         <button class="btn btn--ghost" data-a="home" type="button">Beranda</button>
@@ -180,6 +198,7 @@ export function settingsScreen(o: { save: SaveV1; onChange: (s: Settings, fovDeg
         <label class="toggle" for="s-hap">Getar <input id="s-hap" type="checkbox" /></label>
         <label class="toggle" for="s-left">Mode kidal (tombol tembak di kiri) <input id="s-left" type="checkbox" /></label>
         <label class="toggle" for="s-cam">Pakai kamera <input id="s-cam" type="checkbox" /></label>
+        <label class="toggle" for="s-soft">Kurangi kilat terang (granat kilat, kilatan tembak) <input id="s-soft" type="checkbox" /></label>
         <div class="field">
           <label for="s-fov">Lebar pandang kamera <output id="o-fov"></output></label>
           <input id="s-fov" type="range" min="45" max="90" step="1" />
@@ -194,8 +213,10 @@ export function settingsScreen(o: { save: SaveV1; onChange: (s: Settings, fovDeg
     </section>`);
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const vol = q<HTMLInputElement>('#s-vol'), hap = q<HTMLInputElement>('#s-hap'), left = q<HTMLInputElement>('#s-left');
+  const soft = q<HTMLInputElement>('#s-soft');
   const cam = q<HTMLInputElement>('#s-cam'), fovI = q<HTMLInputElement>('#s-fov'), sens = q<HTMLInputElement>('#s-sens');
   vol.value = String(st.sfxVolume); hap.checked = st.haptics; left.checked = st.leftHanded; cam.checked = st.cameraEnabled;
+  soft.checked = st.softFlash;
   fovI.value = String(fov); sens.value = String(st.sensitivity);
   const sync = () => {
     q('#o-vol').textContent = `${Math.round(st.sfxVolume * 100)}%`;
@@ -204,11 +225,12 @@ export function settingsScreen(o: { save: SaveV1; onChange: (s: Settings, fovDeg
   };
   const changed = () => {
     st.sfxVolume = +vol.value; st.haptics = hap.checked; st.leftHanded = left.checked; st.cameraEnabled = cam.checked;
+    st.softFlash = soft.checked;
     st.sensitivity = +sens.value; fov = +fovI.value;
     sync();
     o.onChange({ ...st }, fov);
   };
-  for (const i of [vol, hap, left, cam, fovI, sens]) i.addEventListener('input', changed);
+  for (const i of [vol, hap, left, cam, soft, fovI, sens]) i.addEventListener('input', changed);
   sync();
   on(root, '[data-a=back]', o.onBack);
   on(root, '[data-a=test]', o.onTestSound);

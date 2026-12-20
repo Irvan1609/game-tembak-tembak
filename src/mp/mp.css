@@ -105,3 +105,52 @@ body[data-state='mp-playing'][data-down] #cam { filter: grayscale(1) brightness(
 
 .fine { font-size: var(--fs-xs); line-height: var(--lh-xs); }
 .fine a { color: var(--c-accent); }
+
+/* ---------------------------------------------------------------- kartu "Ditumbangkan oleh" */
+.mp-tagcard {
+  position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; gap: var(--space-2);
+  text-align: center; pointer-events: none;
+  background: rgb(var(--c-scrim-rgb) / .78);
+  animation: tagcard-in var(--motion-slow) var(--motion-ease) both;
+}
+.mp-tagcard[hidden] { display: none; }
+.mp-tagcard p { margin: 0; }
+.mp-tagcard__k { font-size: var(--fs-sm); color: var(--c-text-muted); text-transform: uppercase; letter-spacing: .12em; }
+.mp-tagcard__n {
+  font-family: var(--font-display); font-size: var(--fs-display); line-height: var(--lh-display); color: var(--c-danger);
+  text-shadow: var(--glow-lg) rgb(var(--c-danger-rgb) / .6); overflow-wrap: anywhere;
+}
+.mp-tagcard__m { font-size: var(--fs-base); color: var(--c-text); }
+.mp-tagcard__t { font-size: var(--fs-sm); color: var(--c-text-muted); }
+.mp-tagcard__t:empty { display: none; }
+@keyframes tagcard-in { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mp-tagcard { animation: none; } }
+
+/* ---------------------------------------------------------------- lobby: aturan dan tim */
+.rules { text-align: center; color: var(--c-text-muted); font-size: var(--fs-sm); }
+.team-pick { gap: var(--space-2); }
+.team-pick .btn { flex: 1; }
+.team-pick [data-team='0'][aria-pressed='true'] { border-color: var(--c-team-a); color: var(--c-team-a); }
+.team-pick [data-team='1'][aria-pressed='true'] { border-color: var(--c-team-b); color: var(--c-team-b); }
+.players li[data-team='0'] { box-shadow: inset 3px 0 0 var(--c-team-a); }
+.players li[data-team='1'] { box-shadow: inset 3px 0 0 var(--c-team-b); }
+
+/* ---------------------------------------------------------------- hasil: podium tiga besar */
+.podium {
+  list-style: none; margin: var(--space-3) 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: var(--space-2);
+}
+.podium__step { display: grid; justify-items: center; gap: var(--space-1); min-width: 0; }
+.podium__name { font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium__tags { font-size: var(--fs-xs); color: var(--c-text-muted); }
+.podium__block {
+  width: 100%; display: grid; place-items: center; font-family: var(--font-display); font-size: var(--fs-xl);
+  border: 1px solid var(--c-border); border-bottom: 0; border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: rgb(var(--c-accent-rgb) / .08);
+}
+.podium__step[data-place='1'] .podium__block { height: calc(var(--space-8) * 1.5); color: var(--c-rarity-legenda); border-color: var(--c-rarity-legenda); }
+.podium__step[data-place='2'] .podium__block { height: calc(var(--space-8) + var(--space-1)); }
+.podium__step[data-place='3'] .podium__block { height: var(--space-7); }
+.podium__step[data-self] .podium__name { color: var(--c-accent); }
+.podium__step[data-team='0'] .podium__block { background: rgb(var(--c-team-a-rgb) / .12); }
+.podium__step[data-team='1'] .podium__block { background: rgb(var(--c-team-b-rgb) / .12); }

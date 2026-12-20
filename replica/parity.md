@@ -1,24 +1,38 @@
-# Paritas: KITAR vs game aslinya (mode Solo)
+# Paritas: KITAR vs game aslinya (solo + bareng teman)
 
-Tanggal: 2026-12-19  Build: 560d0a9  Alat: `parity.py` (bobot must 3, should 2, could 1; partial = ½)
+Tanggal: 2026-12-19  Build: cabang `claude/gifted-darwin-jkjd7s` (paket paritas besar)  Alat: `parity.py` (bobot must 3, should 2, could 1; partial = ½)
 
 ## Ringkasan
 
 | ukuran | nilai |
 | --- | --- |
-| **Skor keseluruhan** | **92,0 / 100** (hanya skor fitur; skor tata letak tidak dihitung, lihat di bawah) |
-| Fitur | 92,0, dari 40 fitur yang dihitung |
+| **Skor keseluruhan** | **95,7 / 100** (hanya skor fitur; skor tata letak tidak dihitung, lihat di bawah) |
+| Fitur | 95,7, dari 53 fitur yang dihitung (sebelumnya 90,8 dari 43) |
 | Fitur wajib | 24 dari 25 |
 | Tata letak | **tidak diukur**: belum ada tangkapan layar game asli yang sebanding |
-| Bug terbuka | S1: 0, S2: 0 (5 bug ditemukan dan diperbaiki, `replica/bugs.md`) |
-| Tes | e2e 35/35, unit 26/26 |
+| Bug terbuka | S1: 0, S2: 0 |
+| Tes | e2e 54/54 (2 proyek: HP + laptop), unit 84/84, ketujuh boss dimainkan bot sampai tumbang tanpa error |
 
-**Putusan: belum siap rilis.** Satu fitur wajib belum selesai: lebar pandang (FOV) kamera 3D yang
-cocok dengan video kamera. Rumus dan pengaturannya sudah ada, tetapi nilai default 65° belum pernah
-dicek di HP sungguhan, dan hanya HP sungguhan yang bisa membuktikan drone "diam di tempatnya" saat HP
-diputar. Setelah itu terverifikasi, skornya ≥80 dan tanpa S1/S2, sehingga KITAR masuk kategori
-**siap rilis**. Kategori **lebih baik dari aslinya** butuh perbaikan dari `/replica-entrepreneur`, yang
-belum dijalankan.
+**Putusan: belum siap rilis**, alasannya sama seperti sebelumnya: satu fitur wajib (FOV kamera 3D vs
+video) belum diverifikasi di HP sungguhan. Semua yang lain di atas 80.
+
+Paket ini menyamakan **fitur dan cara main**, bukan tampilan: semua nama (senjata, boss, power-up,
+mata uang), gambar, suara dan kode dibuat sendiri. Nama dan aset milik game aslinya tidak dipakai.
+
+## Yang ditambahkan di paket ini
+
+| area | game asli (sumber publik) | KITAR sekarang |
+| --- | --- | --- |
+| Senjata | 23 senjata, 6 kelas, bawa utama + cadangan | 12 senjata, 7 kelas (pistol, SMG, senapan burst, runduk zoom 3x, shotgun 8 butir, senapan mesin, roket), 4 kelangkaan, bawa 2 + granat |
+| Granat | ledak, kilat (layar memutih termasuk pelempar), asap; 3 per main | sama, dengan nama dan efek buatan sendiri; di bareng teman efeknya tampil di semua HP |
+| Drone solo | 5 jenis drone, berpasangan dari gelombang 2 | 5 jenis buatan sendiri (ringan, penembak, lapis baja, penyeruduk, penyergap dari belakang), berpasangan dari gelombang 2 |
+| Boss | 11 boss, masing-masing sekali per run, acak, lalu Overcharge | 7 boss buatan sendiri, masing-masing sekali per run, acak, lalu Overcharge |
+| Power-up | pilih 1 setelah boss, level I–III | pilih 1 dari 3 setelah boss, 7 power-up level I–III (termasuk drone pembantu) |
+| Ekonomi | mata uang + supply drop gratis dari bermain | kredit + peti suplai dari bermain (maks 10/hari), **tidak dijual**, peluang tertulis |
+| Kosmetik & pangkat | tracer, finish, kartu; pangkat dari kemenangan | warna jejak peluru dan bidikan; pangkat Rekrut → Neon dari kemenangan bareng teman |
+| Latihan | ada | ada: tidak bisa kalah, tanpa skor |
+| Bareng teman | Bebas & Tim, satu nyawa, aturan senjata host, kartu tag, podium | Bebas 2–6 & Dua tim, Kejar tag / Satu nyawa, Senjata masing-masing / setara, kartu "Ditumbangkan oleh", podium tiga besar, hadiah kredit + peti |
+| Keamanan | haptik mati, sembunyikan kilat terang | getar mati (sudah ada) + "Kurangi kilat terang" |
 
 ## Per area (terlemah dulu)
 
@@ -27,25 +41,24 @@ belum dijalankan.
 | audio | 78,6 | 4 |
 | ar | 87,5 | 4 |
 | onboarding | 87,5 | 3 |
-| solo | 90,6 | 13 |
-| weapons | 93,3 | 6 |
+| multiplayer | 87,5 | 4 |
+| weapons | 97,5 | 9 |
 | hud | 100 | 8 |
-| settings | 100 | 1 |
-| progression | 100 | 1 |
+| solo | 100 | 14 |
+| settings | 100 | 2 |
+| progression | 100 | 3 |
 
 ## Yang kurang, urut pembangunan
 
 - [must] ar: FOV kamera 3D vs video. **partial**: belum diverifikasi di HP.
 - [should] audio: efek suara drone/boss. **partial**: belum ada dengung drone.
 - [should] onboarding: tutorial singkat. **partial**: hanya instruksi di S03 dan banner gelombang 1.
-- [should] solo: beberapa boss dengan pola berbeda. **partial**: 1 desain boss.
-- [should] solo: power-up setelah boss (level I–III). **partial**: S07 belum ada; boss memberi +40 darah dan perisai penuh.
-- [could] solo: drone pembantu dari power-up. **no**
-- [could] weapons: pilih senjata awal (S04). **no**
+- [could] multiplayer: deteksi skuad terdekat. **partial**: cukup bacakan kode room.
+- [could] weapons: jumlah senjata. **partial**: 12, bukan 23; tanpa gunsmith.
 - [could] audio: suara terarah 360°. **partial**: hanya stereo kiri-kanan.
 
-Sengaja ditinggalkan (tidak dihitung): multiplayer, room/kode, deteksi pemain, 23 senjata & gunsmith,
-mata uang, battle pass, supply drop, pembelian, akun & papan peringkat online, aset asli.
+Sengaja ditinggalkan (tidak dihitung): deteksi pemain dengan sensor kedalaman milik aslinya, gunsmith,
+battle pass, pembelian dalam aplikasi, akun & papan peringkat online, nama dan aset asli.
 
 ## Tata letak: kenapa tidak ada skornya
 
@@ -73,10 +86,10 @@ Sumber game asli: halaman publik yang dibaca saat recon (situs, panduan Solo, ca
 | Mulai pertama kali | unduh aplikasi native dari toko, lalu izin | buka tautan; 3 ketukan (Main, Izinkan, Mulai) + dialog izin browser | **pertahankan**: inilah pembedanya |
 | Usia | khusus dewasa 18+ | target 13+ (robot, tanpa darah); rating resmi menyusul | pertahankan, isi kuesioner IARC |
 | Akun & skor | papan peringkat online | skor lokal, tanpa akun | pertahankan untuk sekarang; papan peringkat opsional nanti butuh backend |
-| Kelas senjata | 5 kelas (termasuk rifle, shotgun) | 3 kelas (pistol, SMG, roket) | pertahankan (sesuai lingkup) |
-| Boss | 11 boss, masing-masing sekali per run (gelombang 5–50) | 1 desain boss tiap 5 gelombang, makin kuat | **bangun**: minimal 2 pola boss lagi |
-| Hadiah boss | inti → pilih power-up (level I–III) | +40 darah + perisai penuh otomatis | **bangun**: layar S07 pilih 1 dari 3 |
-| Setelah semua boss | gelombang tanpa akhir yang lebih berat | gelombang tanpa akhir, boss terus berulang | pertahankan |
+| Kelas senjata | 6 kelas, utama + cadangan | 7 kelas, 12 senjata, utama + cadangan + granat | selesai |
+| Boss | 11 boss, masing-masing sekali per run (gelombang 5–50) | 7 boss, masing-masing sekali per run (gelombang 5–35), acak, lalu Overcharge | selesai |
+| Hadiah boss | pilih power-up (level I–III) | +40 darah + perisai penuh, lalu pilih 1 dari 3 power-up | selesai |
+| Setelah semua boss | gelombang Overcharge yang lebih berat | gelombang Overcharge, tingkat naik tiap 5 gelombang | selesai |
 | Perisai | tidak disebut | perisai yang pulih sendiri | pertahankan (tambahan sendiri) |
 | Tanpa kamera / tanpa sensor | tidak disebut | latar gelap / seret layar / mouse di laptop | pertahankan (tambahan sendiri) |
 | Kompas | dipakai (kebijakan privasi) | tidak; arah relatif dari kalibrasi | pertahankan (tidak perlu izin lokasi) |
@@ -85,12 +98,9 @@ Sumber game asli: halaman publik yang dibaca saat recon (situs, panduan Solo, ca
 
 ## Lima hal berikutnya
 
-1. **Verifikasi FOV di HP sungguhan** (fitur wajib terakhir). Butuh HTTPS: pratinjau GitHub Pages,
-   `adb reverse` lewat USB, atau APK debug dari Actions. Catat nilai yang pas, jadikan default.
-2. **Layar power-up S07** setelah boss: pilih 1 dari 3 (mis. kerusakan, laju tembak, pemulihan perisai), level I–III.
-3. **Dua pola boss tambahan** supaya gelombang 10 dan 15 terasa berbeda.
-4. **Audio**: dengung drone yang makin keras saat mendekat, suara khas boss (area terlemah, 78,6).
-5. **Tutorial interaktif 20 detik** di run pertama: tembak satu drone latihan di depan, lalu satu di belakang.
-
-Setelah itu: `/replica-build` untuk kekurangan di atas, lalu `/replica-entrepreneur` untuk mencari
-alasan orang memilih KITAR dibanding aslinya.
+1. **Verifikasi FOV di HP sungguhan** (fitur wajib terakhir), sekaligus main 2–6 orang dengan mode Tim
+   dan Satu nyawa di HP nyata.
+2. **Seimbangkan angka** (damage antar pemain, harga senjata, kredit per main) setelah playtest manusia.
+3. **Audio**: dengung drone yang makin keras saat mendekat, suara khas tiap boss (area terlemah, 78,6).
+4. **Tutorial interaktif 20 detik** di run pertama.
+5. **Lebih banyak isi**: senjata dan boss tambahan di kelas yang sudah ada.

@@ -10,6 +10,14 @@ for (const path of ['/tentang/', '/privasi/', '/ketentuan/']) {
   });
 }
 
+test('SITE-H2 alamat lama diteruskan ke /game/, termasuk ?net=local', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/game\/$/);
+  await expect(page.getByRole('button', { name: 'Main', exact: true })).toBeVisible();
+  await page.goto('/?net=local');
+  await expect(page).toHaveURL(/\/game\/\?net=local$/);
+});
+
 test('SITE-H1 dari landing ke game, privasi dan ketentuan', async ({ page }) => {
   await page.goto('/tentang/');
   await page.getByRole('link', { name: 'Privasi', exact: true }).click();
@@ -17,6 +25,7 @@ test('SITE-H1 dari landing ke game, privasi dan ketentuan', async ({ page }) => 
   await page.getByRole('link', { name: 'Ketentuan', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ketentuan penggunaan' })).toBeVisible();
   await page.getByRole('link', { name: 'Main', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/game\/$/);
   await expect(page.getByRole('button', { name: 'Main', exact: true })).toBeVisible();
 });
 

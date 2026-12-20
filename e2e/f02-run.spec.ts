@@ -55,16 +55,25 @@ test.describe('F02 satu run', () => {
   test('F02-E4 boss di gelombang 5: banner, bar darah boss, hadiah saat kalah', async ({ page, axe }) => {
     await startRun(page);
     await jumpToWave(page, 5);
-    await expect(page.getByText('Boss mendekat')).toBeVisible();
+    await expect(page.getByText(/^Boss: /)).toBeVisible();
     await expect.poll(() => game(page).then((g) => g.bossAlive), { timeout: 20_000 }).toBe(true);
     await expect(page.getByRole('meter', { name: /Darah .+/ }).filter({ hasNotText: '' }).first()).toBeVisible();
     await axe('S06 boss');
-    await page.keyboard.press('3');
     await startBot(page);
     await expect(page.getByText('Boss tumbang')).toBeVisible({ timeout: 90_000 });
     await stopBot(page);
-    // hadiah boss: perisai penuh disebut di banner, lalu gelombang 6 dimulai
-    await expect(page.getByText(/perisai penuh/)).toBeVisible({ timeout: 60_000 });
+    // hadiah boss: perisai penuh disebut di banner, dan pilih satu dari tiga power-up
+    await expect(page.getByText(/perisai penuh/)).toBeVisible();
+    const pick = page.getByRole('dialog', { name: 'Pilih power-up' });
+    await expect(pick).toBeVisible();
+    await expect(pick.getByRole('button')).toHaveCount(3);
+    await axe('S06b pilih power-up');
+    await expect(pick.getByRole('button').first()).toHaveAccessibleName(/^1 \S.* Level I /);
+    const first = (await pick.locator('.power__name').first().textContent())!;
+    await pick.getByRole('button').first().click();
+    await expect(pick).toBeHidden();
+    // level I dari power-up yang dipilih diumumkan
+    await expect(page.getByText(`${first} I`, { exact: true })).toBeVisible();
     await expect.poll(() => game(page).then((g) => g.wave), { timeout: 30_000 }).toBe(6);
   });
 

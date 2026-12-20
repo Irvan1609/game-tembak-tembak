@@ -2,24 +2,15 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a0610" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark" />
-  <meta name="description" content="Game tembak AR: ruanganmu jadi arena, bidik dengan memutar HP." />
   <title>KITAR — game tembak AR</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <meta property="og:title" content="KITAR — game tembak AR" />
-  <meta property="og:description" content="Drone datang dari segala arah. Putar badan, halau semuanya." />
-  <meta property="og:image" content="/og.png" />
+  <!-- Game pindah ke /game/. Alamat lama (termasuk ?net=local dan #...) diteruskan ke sana. -->
+  <meta http-equiv="refresh" content="0; url=game/" />
+  <script>location.replace('game/' + location.search + location.hash);</script>
 </head>
 <body>
-  <video id="cam" playsinline muted autoplay aria-hidden="true"></video>
-  <canvas id="gl" aria-label="Arena 3D. Seret untuk melihat sekeliling bila sensor gerak tidak aktif."></canvas>
-  <div id="hud-host"></div>
-  <main id="ui"></main>
-  <noscript>Game ini butuh JavaScript.</noscript>
-  <script type="module" src="/src/main.ts"></script>
+  <p>Game KITAR sekarang ada di <a href="game/">game/</a>.</p>
 </body>
 </html>

@@ -8,7 +8,10 @@ import tokens from '../../replica/design/tokens.json';
 import {
   AimButton, AmmoCounter, Crosshair, EdgeArrows, FireButton, Hud, Vitals, WavePill, WeaponSwitcher,
 } from '../ui/hud';
-import type { WeaponClass } from '../data/balance';
+import type { WeaponId } from '../data/balance';
+
+/** Senjata contoh di halaman desain: utama, cadangan, dan roket. */
+const DEMO: WeaponId[] = ['smg', 'pistol', 'rocket'];
 import { PLAYER, WEAPONS } from '../data/balance';
 import { MuzzleFlash } from '../fx/muzzle-flash';
 import { sfx, type SfxId } from '../audio/sfx';
@@ -122,11 +125,12 @@ function gallery() {
   const states: [string, (w: WeaponSwitcher) => void][] = [
     ['Pistol aktif, semua penuh', (w) => w.setActive('pistol')],
     ['SMG aktif, pistol kosong', (w) => { w.setActive('smg'); w.setAmmo('pistol', 0, 'empty'); w.setAmmo('smg', 22, 'ready'); }],
-    ['Roket mengisi ulang', (w) => { w.setActive('rocket'); w.setAmmo('rocket', 0, 'reloading'); }],
+    ['Roket mengisi ulang, granat tinggal 1', (w) => { w.setActive('rocket'); w.setAmmo('rocket', 0, 'reloading'); w.setGear(1); }],
   ];
   for (const [label, f] of states) {
-    const w = new WeaponSwitcher((k) => { w.setActive(k); sfx.play('switch'); });
-    for (const k of ['pistol', 'smg', 'rocket'] as WeaponClass[]) w.setAmmo(k, WEAPONS[k].magazine, 'ready');
+    const w = new WeaponSwitcher((k) => { w.setActive(k); sfx.play('switch'); }, () => sfx.play('throw'));
+    w.setSlots(DEMO, 'frag');
+    for (const k of DEMO) w.setAmmo(k, WEAPONS[k].magazine, 'ready');
     f(w);
     card(gw, label, w.el);
   }
@@ -189,8 +193,8 @@ function gallery() {
 function demo() {
   app.innerHTML = '';
   const stage = el(`<div class="demo ${cam}"></div>`);
-  const ammo: Record<WeaponClass, number> = { pistol: 12, smg: 40, rocket: 3 };
-  let weapon: WeaponClass = 'pistol';
+  const ammo: Record<string, number> = Object.fromEntries(DEMO.map((k) => [k, WEAPONS[k].magazine]));
+  let weapon: WeaponId = 'pistol';
   let aim = false;
   let triggerDown = false;
   let lastShot = -Infinity;
@@ -202,6 +206,7 @@ function demo() {
     onFire: (down) => { triggerDown = down; if (down) tryFire(performance.now(), true); },
     onAim: (on) => { aim = on; hud.crosshair.setAim(on); sfx.play('aim'); syncSpread(); },
     onWeapon: (w) => selectWeapon(w),
+    onGear: () => sfx.play('throw'),
     onPause: () => { location.hash = ''; },
   });
   const flash = new MuzzleFlash(MuzzleFlash.colorsFromCss(), hud.el);
@@ -230,11 +235,11 @@ function demo() {
     hud.crosshair.setSpread((aim ? d.aimSpreadDeg : d.spreadDeg) * 3 + 2);
   }
 
-  function selectWeapon(w: WeaponClass) {
+  function selectWeapon(w: WeaponId) {
     if (w === weapon) return;
     weapon = w;
     reloadUntil = 0;
-    hud.crosshair.setWeapon(w);
+    hud.crosshair.setWeapon(WEAPONS[w].cls);
     hud.crosshair.setAim(aim);
     syncSpread();
     sfx.play('switch');
@@ -258,9 +263,9 @@ function demo() {
     }
     lastShot = now;
     ammo[weapon]--;
-    flash.fire(weapon);
-    sfx.shot(weapon);
-    hud.crosshair.kick(weapon === 'rocket' ? 10 : weapon === 'smg' ? 3 : 6);
+    flash.fire(d.cls);
+    sfx.shot(d.cls);
+    hud.crosshair.kick(d.recoil);
     if (weapon === 'rocket') {
       setTimeout(() => { sfx.play('explosion'); registerHit(true); }, 380);
     } else if (Math.random() < 0.55) {
@@ -334,7 +339,7 @@ function demo() {
     hud.score.set(score);
     hud.wave.set(3, left);
     hud.weapons.setActive(weapon);
-    for (const k of ['pistol', 'smg', 'rocket'] as WeaponClass[]) {
+    for (const k of DEMO) {
       hud.weapons.setAmmo(k, ammo[k], k === weapon && reloading ? 'reloading' : ammo[k] === 0 ? 'empty' : 'ready');
     }
     const mag = ammo[weapon];

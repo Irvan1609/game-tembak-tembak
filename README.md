@@ -3,7 +3,9 @@
 # KITAR
 
 Game tembak AR untuk HP: kamera belakang jadi arena, putar badan untuk membidik drone di sekelilingmu.
-Mode Solo dengan gelombang drone dan boss, tiga senjata (Pistol, SMG, Peluncur Roket).
+Mode Solo melawan gelombang drone dan tujuh boss, 12 senjata di 7 kelas plus granat, power-up setelah boss,
+mode Latihan, Gudang senjata, peti suplai dan kosmetik dari bermain. Mode bareng teman: Bebas atau Dua tim,
+Kejar tag atau Satu nyawa, 2–6 HP di tempat yang sama.
 Web (Vite + TypeScript + Three.js), dibungkus Capacitor menjadi APK Android.
 
 ## Jalankan di browser HP
@@ -13,12 +15,26 @@ npm install
 npm run dev
 ```
 
-Buka alamat `https://<ip-laptop>:5173` yang dicetak Vite dari HP di Wi-Fi yang sama, lalu terima
+Buka alamat `https://<ip-laptop>:5173/game/` (dari alamat yang dicetak Vite) dari HP di Wi-Fi yang sama, lalu terima
 peringatan sertifikat (sertifikat lokal). Kamera dan sensor butuh HTTPS.
 
-Tanpa sertifikat: colok HP lewat USB, jalankan `adb reverse tcp:5173 tcp:5173`, lalu buka `http://localhost:5173` di Chrome HP.
+Tanpa sertifikat: colok HP lewat USB, jalankan `adb reverse tcp:5173 tcp:5173`, lalu buka `http://localhost:5173/game/` di Chrome HP.
 
-Di desktop: seret mouse untuk melihat sekeliling, Spasi = tembak, 1/2/3 = senjata, R = isi ulang, A = bidik, Esc = jeda.
+Di desktop: seret mouse untuk melihat sekeliling, Spasi = tembak, 1/2 = senjata utama/cadangan, Q = ganti,
+G = granat, R = isi ulang, A = bidik, Esc = jeda, 1–3 = pilih power-up.
+
+## Isi game
+
+- **Senjata** (`src/data/balance.ts`): 12 senjata buatan sendiri di 7 kelas (pistol, SMG, senapan burst,
+  runduk, shotgun, senapan mesin, roket), 4 kelangkaan. Bawa dua (utama + cadangan) dan satu granat.
+- **Granat**: ledak (area), kilat (layar memutih, drone lumpuh), asap (musuh sulit membidik). 3 per main.
+- **Solo** (`src/game/`): 5 jenis drone, 7 boss (tiap boss sekali per run, urutan acak, tiap 5 gelombang),
+  lalu gelombang Overcharge. Setelah boss: pilih 1 dari 3 power-up, level I–III.
+- **Latihan**: tidak bisa kalah, tanpa skor dan kredit; untuk mencoba senjata dan granat.
+- **Progres lokal** (`src/game/progress.ts`): kredit dari bermain untuk membeli senjata dan granat di
+  **Gudang senjata**; peti suplai dari bermain (maks 10 sehari, tidak dijual) berisi warna jejak peluru
+  dan bidikan, dibuka di **Loker**; pangkat dari kemenangan bareng teman. Semua tersimpan di HP saja.
+- **Keamanan**: Pengaturan → "Kurangi kilat terang" meredupkan granat kilat dan kilatan tembak.
 
 ## APK dari GitHub Actions
 
@@ -48,7 +64,7 @@ Membuat keystore (sekali saja, simpan baik-baik; kehilangan file ini berarti tid
 keytool -genkeypair -v -keystore kitar.jks -alias kitar -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-## Main bareng teman (Free For All, 2–6 pemain)
+## Main bareng teman (Bebas atau Dua tim, 2–6 pemain)
 
 Semua pemain di tempat yang sama, masing-masing pakai HP sendiri, di browser atau APK.
 
@@ -56,9 +72,18 @@ Semua pemain di tempat yang sama, masing-masing pakai HP sendiri, di browser ata
    Pakai baju yang warnanya jelas beda: warna itulah yang membedakan siapa yang kena tembak.
 2. Satu orang **Buat room**, lalu bacakan kode 4 hurufnya. Yang lain masukkan kode → **Gabung**.
 3. Tunggu semua "siap" (kamera belakang menyala dan pendeteksi orang termuat, sekali unduh sekitar 18 MB).
-   Host memilih target tag dan batas waktu, lalu **Mulai pertandingan**.
+   Host memilih aturannya, lalu **Mulai pertandingan**:
+   - **Mode**: Bebas (tiap orang sendiri) atau Dua tim (Biru dan Jingga; pemain memilih tim di lobby,
+     rekan setim tidak bisa ditembak).
+   - **Aturan**: Kejar tag (yang pertama mencapai target tag menang) atau Satu nyawa (yang tumbang keluar,
+     pihak terakhir yang bertahan menang; perisai pulih lebih cepat).
+   - **Aturan senjata**: masing-masing (senjata dari Gudang senjata) atau setara (semua senjata dasar).
+   - Batas waktu, dan target tag untuk Kejar tag.
 4. Arahkan crosshair ke teman. Bingkai jadi merah saat terkunci, tekan tembak. Perisai menyerap dulu,
-   lalu darah. Yang darahnya habis tumbang 5 detik, lalu kembali dengan perisai penuh.
+   lalu darah. Yang darahnya habis melihat kartu "Ditumbangkan oleh …", lalu kembali 5 detik kemudian
+   dengan perisai penuh (di Satu nyawa: keluar sampai pertandingan selesai). Granat ledak mengenai orang
+   di bidikan; granat kilat dan asap tampil di layar semua pemain.
+5. Hasil: podium tiga besar, klasemen, dan hadiah kredit + peti suplai.
 
 Cara kerjanya:
 - Koneksi lewat PeerJS (WebRTC langsung antar-HP). Server publik PeerJS hanya untuk saling menemukan.
@@ -82,11 +107,11 @@ Cara kerjanya:
   (atau di desktop), pemain dikenali dari warna baju saja; lobby menandai HP yang punya kompas.
 - Kode ada di `src/mp/`.
 
-Untuk mencoba tanpa internet di satu komputer, buka dua tab `…/?net=local` di browser yang sama.
+Untuk mencoba tanpa internet di satu komputer, buka dua tab `…/game/?net=local` di browser yang sama.
 
 ## Versi web (GitHub Pages)
 
-Workflow `.github/workflows/deploy-web.yml` menerbitkan game, `/tentang/`, `/privasi/` dan `/ketentuan/`
+Workflow `.github/workflows/deploy-web.yml` menerbitkan game di `/game/` (alamat utama situs meneruskan ke sana), `/tentang/`, `/privasi/` dan `/ketentuan/`
 ke GitHub Pages setiap push ke `main`. Aktifkan sekali di Settings → Pages → Source: GitHub Actions.
 Langkah domain sendiri dan checklist sebelum tayang: `replica/deploy.md`.
 
@@ -105,14 +130,16 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Atau buka folder `andr
 ## Tes
 
 ```bash
-npx vitest run
+npx vitest run                     # unit: aturan pertandingan, senjata, gelombang, progres
+npx playwright test --trace off    # e2e di HP dan laptop (Chromium)
 ```
 
 ## Struktur
 
 - `src/platform/`: kamera, sensor orientasi, getar, penyimpanan, lifecycle (semua beda web/native di sini)
 - `src/ar/`: matematika orientasi dan FOV (murni, dites)
-- `src/game/`: loop game, drone, gelombang, senjata
+- `src/game/`: loop game, drone, boss, gelombang, power-up, senjata, progres (kredit, peti, kosmetik)
+- `src/app/`: layar dan alur (beranda, Gudang senjata, Loker, pengaturan, hasil)
 - `src/render/`: model drone prosedural, efek ledakan
 - `src/ui/`, `src/fx/`, `src/audio/`: HUD, kilatan tembakan, efek suara sintetis
 - `android/`: proyek Capacitor; izin kamera di `AndroidManifest.xml`, `CameraWebChromeClient.java`

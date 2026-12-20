@@ -1,8 +1,8 @@
 // Primitif HUD. DOM murni, tanpa framework. Setiap komponen punya satu elemen root
 // dan metode set*() yang aman dipanggil tiap frame (hanya menyentuh DOM bila nilai berubah).
 import { icons } from './icons';
-import type { WeaponClass } from '../data/balance';
-import { WEAPONS, WEAPON_ORDER } from '../data/balance';
+import type { GearId, WeaponClass, WeaponId } from '../data/balance';
+import { CLASS_LABEL, GEAR, WEAPONS } from '../data/balance';
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
@@ -91,9 +91,17 @@ const reloadArc =
   `<g class="reload-arc" transform="rotate(-90)"><circle class="o" r="20"/>` +
   `<circle class="n" r="20" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></g>`;
 
+const brackets = (x: number, y: number) => {
+  const d = `M-${x} -${y - 5}v-5h5M${x} -${y - 5}v-5h-5M-${x} ${y - 5}v5h5M${x} ${y - 5}v5h-5`;
+  return `<path class="o" d="${d}"/><path class="n" d="${d}"/>`;
+};
 const CROSSHAIRS: Record<WeaponClass, string> = {
   pistol: ticks(6) + dot(1.6),
   smg: `<circle class="o ring" r="10"/><circle class="n ring" r="10"/>` + ticks(4) + dot(1.3),
+  rifle: ticks(5) + `<circle class="o" r="3.4"/><circle class="n" r="3.4"/>` + dot(1),
+  marksman: line(-18, 0, -6, 0) + line(6, 0, 18, 0) + line(0, 6, 0, 18) + `<circle class="o" r="15"/><circle class="n" r="15"/>` + dot(1.1),
+  shotgun: `<circle class="o ring" r="14"/><circle class="n ring" r="14"/>` + dot(1.6),
+  lmg: `<circle class="o ring" r="11"/><circle class="n ring" r="11"/>` + ticks(6) + brackets(16, 16) + dot(1.4),
   rocket:
     `<path class="o" d="M-12 -7v-5h5M12 -7v-5h-5M-12 7v5h5M12 7v5h-5"/>` +
     `<path class="n" d="M-12 -7v-5h5M12 -7v-5h-5M-12 7v5h5M12 7v5h-5"/>` +
@@ -153,15 +161,37 @@ export type WeaponState = 'ready' | 'reloading' | 'empty';
 
 export class WeaponSwitcher {
   readonly el = h('div', 'weapons scrim');
-  private btns = new Map<WeaponClass, HTMLButtonElement>();
+  private btns = new Map<WeaponId, HTMLButtonElement>();
+  private slots: WeaponId[] = [];
+  readonly gearBtn = h('button', 'hbtn weapon weapon--gear');
+  private gear: GearId = 'frag';
 
-  constructor(private onSelect: (w: WeaponClass) => void) {
+  constructor(private onSelect: (w: WeaponId) => void, private onGear: () => void = () => {}) {
     this.el.setAttribute('role', 'group');
     this.el.setAttribute('aria-label', 'Senjata');
-    WEAPON_ORDER.forEach((w, i) => {
-      const b = h('button', 'hbtn weapon', `<span class="weapon__key">${i + 1}</span>${icons[w]}<span class="weapon__ammo"><i></i></span>`);
+    this.gearBtn.type = 'button';
+    this.gearBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      this.onGear();
+    });
+    this.gearBtn.addEventListener('click', (e) => {
+      if (e.detail === 0) this.onGear();
+    });
+    this.setSlots(['smg', 'pistol'], 'frag');
+  }
+
+  /** Bangun ulang tombol dari senjata yang dibawa. Nama tombol: angka slot, nama senjata, kelas. */
+  setSlots(slots: WeaponId[], gear: GearId | null) {
+    if (slots.join() === this.slots.join() && gear === (this.gearBtn.isConnected ? this.gear : null)) return;
+    this.slots = [...slots];
+    this.btns.clear();
+    this.el.replaceChildren();
+    slots.forEach((w, i) => {
+      const def = WEAPONS[w];
+      const b = h('button', 'hbtn weapon', `<span class="weapon__key">${i + 1}</span>${icons[def.cls]}<span class="weapon__ammo"><i></i></span>`);
       b.type = 'button';
       b.dataset.weapon = w;
+      b.dataset.cls = def.cls;
       b.setAttribute('aria-pressed', 'false');
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -173,19 +203,34 @@ export class WeaponSwitcher {
       this.btns.set(w, b);
       this.el.append(b);
     });
+    if (gear) {
+      this.gear = gear;
+      // nama dari teks (tanpa aria-label), supaya angka yang terlihat ikut di nama tombol (WCAG 2.5.3)
+      this.gearBtn.innerHTML = `<span class="weapon__key">G</span>${icons[gear]}<span class="sr-only"> ${GEAR[gear].label}, sisa </span><span class="weapon__count"></span>`;
+      this.gearBtn.dataset.gear = gear;
+      this.el.append(this.gearBtn);
+      this.setGear(GEAR[gear].perGame);
+    }
   }
 
-  setActive(w: WeaponClass) {
+  setActive(w: WeaponId) {
     this.btns.forEach((b, k) => b.setAttribute('aria-pressed', String(k === w)));
   }
 
-  setAmmo(w: WeaponClass, mag: number, state: WeaponState) {
-    const b = this.btns.get(w)!;
-    setVar(b.querySelector<HTMLElement>('.weapon__ammo i')!, '--v', mag / WEAPONS[w].magazine);
+  setAmmo(w: WeaponId, mag: number, state: WeaponState) {
+    const b = this.btns.get(w);
+    if (!b) return;
+    const def = WEAPONS[w];
+    setVar(b.querySelector<HTMLElement>('.weapon__ammo i')!, '--v', mag / def.magazine);
     b.dataset.state = state;
     const extra = state === 'reloading' ? ', mengisi ulang' : state === 'empty' ? ', kosong' : '';
     // nama diawali angka yang terlihat di tombol (WCAG 2.5.3: label in name)
-    b.setAttribute('aria-label', `${WEAPON_ORDER.indexOf(w) + 1} ${WEAPONS[w].label}, amunisi ${mag} dari ${WEAPONS[w].magazine}${extra}`);
+    b.setAttribute('aria-label', `${this.slots.indexOf(w) + 1} ${def.label} ${CLASS_LABEL[def.cls]}, amunisi ${mag} dari ${def.magazine}${extra}`);
+  }
+
+  setGear(left: number) {
+    this.gearBtn.querySelector('.weapon__count')!.textContent = String(left);
+    this.gearBtn.dataset.state = left > 0 ? 'ready' : 'empty';
   }
 }
 
@@ -393,11 +438,82 @@ export class Banner {
   }
 }
 
+// ---------------------------------------------------------------- Efek layar granat
+/** Kilat (layar memutih) dan asap (kabut di tepi). "Kurangi kilat terang" meredupkan putihnya. */
+export class ScreenFx {
+  readonly flashEl = h('div', 'sfx-flash');
+  readonly smokeEl = h('div', 'sfx-smoke');
+  private t1 = 0;
+  private t2 = 0;
+
+  constructor() {
+    this.flashEl.setAttribute('aria-hidden', 'true');
+    this.smokeEl.setAttribute('aria-hidden', 'true');
+  }
+
+  flash(ms: number) {
+    this.flashEl.style.setProperty('--ms', `${ms}ms`);
+    retrigger(this.flashEl, 'data-on');
+    clearTimeout(this.t1);
+    this.t1 = window.setTimeout(() => this.flashEl.removeAttribute('data-on'), ms);
+  }
+
+  smoke(ms: number) {
+    this.smokeEl.style.setProperty('--ms', `${ms}ms`);
+    retrigger(this.smokeEl, 'data-on');
+    clearTimeout(this.t2);
+    this.t2 = window.setTimeout(() => this.smokeEl.removeAttribute('data-on'), ms);
+  }
+
+  clear() {
+    this.flashEl.removeAttribute('data-on');
+    this.smokeEl.removeAttribute('data-on');
+  }
+}
+
+// ---------------------------------------------------------------- Pilihan power-up
+export interface PowerCard { id: string; label: string; level: number; text: string }
+
+/** Tiga kartu setelah boss tumbang. Game berhenti sampai satu dipilih (ketuk atau tombol 1-3). */
+export class PowerPicker {
+  readonly el = h('div', 'powers');
+
+  constructor() {
+    this.el.setAttribute('role', 'dialog');
+    this.el.setAttribute('aria-label', 'Pilih power-up');
+    this.el.hidden = true;
+  }
+
+  offer(cards: PowerCard[], pick: (id: string) => void) {
+    this.el.replaceChildren();
+    const title = h('h2', 'powers__title', 'Pilih satu power-up');
+    const row = h('div', 'powers__row');
+    cards.forEach((c, i) => {
+      // nama tombol dari teksnya sendiri (spasi antar-bagian tidak tampil di tata letak grid)
+      const b = h('button', 'power', `<span class="power__key">${i + 1}</span> <span class="power__name">${c.label}</span> ` +
+        `<span class="power__lvl">Level ${['', 'I', 'II', 'III'][c.level]}</span> <span class="power__text">${c.text}</span>`);
+      b.type = 'button';
+      b.dataset.power = c.id;
+      b.addEventListener('click', () => pick(c.id));
+      row.append(b);
+    });
+    this.el.append(title, row);
+    this.el.hidden = false;
+    row.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+  }
+
+  hide() {
+    this.el.hidden = true;
+    this.el.replaceChildren();
+  }
+}
+
 // ---------------------------------------------------------------- Komposisi lengkap
 export interface HudCallbacks {
   onFire: (down: boolean) => void;
   onAim: (on: boolean) => void;
-  onWeapon: (w: WeaponClass) => void;
+  onWeapon: (w: WeaponId) => void;
+  onGear?: () => void;
   onPause: () => void;
 }
 
@@ -415,10 +531,12 @@ export class Hud {
   readonly vignette = new DamageVignette();
   readonly boss = new BossBar();
   readonly banner = new Banner();
+  readonly screenFx = new ScreenFx();
+  readonly powers = new PowerPicker();
   readonly pause: HTMLButtonElement;
 
   constructor(cb: HudCallbacks) {
-    this.weapons = new WeaponSwitcher(cb.onWeapon);
+    this.weapons = new WeaponSwitcher(cb.onWeapon, cb.onGear);
     this.fire = new FireButton(cb.onFire);
     this.aim = new AimButton(cb.onAim);
     this.pause = h('button', 'hbtn hbtn--icon scrim', icons.pause);
@@ -438,7 +556,10 @@ export class Hud {
 
     const mid = h('div', 'hud-mid');
     mid.append(this.boss.el, this.banner.el);
-    this.el.append(this.vignette.shield, this.vignette.hp, this.arrows.el, this.crosshair.el, top, mid, bottom);
+    this.el.append(
+      this.vignette.shield, this.vignette.hp, this.screenFx.smokeEl, this.arrows.el, this.crosshair.el, top, mid, bottom,
+      this.screenFx.flashEl, this.powers.el,
+    );
   }
 
   setHand(hand: 'left' | 'right') {
